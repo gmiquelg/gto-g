@@ -14,10 +14,10 @@ const SelectButton = ({ selected, onClick, children }: SelectButtonProps) => (
         aria-pressed={selected}
         onClick={onClick}
         className={clsx(
-            'rounded-md border-2 border-brand-100 px-3 py-1 font-bold hover:border-brand-200',
+            'inline-flex min-h-10 items-center rounded-lg border px-3.5 text-base font-medium transition-colors',
             selected
-                ? 'bg-brand-100 text-neutral-100 hover:bg-brand-200 hover:text-neutral-100'
-                : 'bg-neutral-200 text-brand-100 hover:bg-neutral-300 hover:text-brand-100',
+                ? 'border-brand bg-brand text-on-brand hover:bg-brand-hover'
+                : 'border-line bg-panel text-fg-soft hover:border-brand hover:text-brand-fg',
         )}
     >
         {children}

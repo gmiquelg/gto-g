@@ -21,8 +21,8 @@ export default defineConfig([
         },
     },
     {
-        // Api/ and Poker/ must stay reusable by a future React Native app.
-        files: ['src/Api/**/*.ts', 'src/Poker/**/*.ts'],
+        // Framework-free modules must stay reusable by a future React Native app.
+        files: ['src/{Api,Auth,I18n,Poker,Storage,Theme}/**/*.ts'],
         rules: {
             'no-restricted-imports': [
                 'error',
@@ -30,21 +30,21 @@ export default defineConfig([
                     patterns: [
                         {
                             regex: '^(react|react-dom|react-router)(/.*)?$',
-                            message: 'Api/ and Poker/ must not depend on React or the router.',
+                            message: 'Framework-free modules must not depend on React or the router.',
                         },
-                        { regex: '\\.css$', message: 'Api/ and Poker/ must not import styles.' },
+                        { regex: '\\.css$', message: 'Framework-free modules must not import styles.' },
                         {
                             regex: '^@/(Components|Hooks|Layouts|Pages)(/.*)?$',
-                            message: 'Api/ and Poker/ must not import UI code.',
+                            message: 'Framework-free modules must not import UI code.',
                         },
                     ],
                 },
             ],
-            'no-restricted-globals': ['error', 'window', 'document', 'localStorage', 'navigator'],
+            'no-restricted-globals': ['error', 'window', 'document', 'localStorage', 'navigator', 'matchMedia'],
         },
     },
     {
-        files: ['src/**/*.test.{ts,tsx}', 'src/Test/**/*.ts'],
+        files: ['src/**/*.test.{ts,tsx}', 'src/Test/**/*.{ts,tsx}'],
         rules: {
             'react-refresh/only-export-components': 'off',
         },

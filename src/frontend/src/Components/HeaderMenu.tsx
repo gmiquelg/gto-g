@@ -1,69 +1,59 @@
-import { Link } from 'react-router';
+import clsx from 'clsx';
+import { Link, NavLink } from 'react-router';
 import { useMainMenu } from '@/Hooks/useMainMenu';
-import { Icons, menuIcon } from './Icons';
+import { useTranslation, type Translate } from '@/Hooks/usePreferences';
+import { isTranslationKey } from '@/I18n/I18n';
+import { menuIcon } from './Icons';
+import UserMenu from './UserMenu';
 
-const USER = { name: 'Miquel', surname: 'Gibert' };
+/** Menu names are translation keys; a plain name stored in the database is shown as it is. */
+function menuName(t: Translate, name: string): string {
+    return isTranslationKey(name) ? t(name) : name;
+}
 
+/** Logo in the top bar, shared with the pages used without an account. */
+export const Logo = () => {
+    const { t } = useTranslation();
+    return (
+        <Link to="/" className="text-xl font-medium tracking-[0.03em] whitespace-nowrap text-brand-fg">
+            {t('app.name')}
+        </Link>
+    );
+};
+
+/** Top bar (logo and user menu) and, below it, the main navigation from the database. */
 const HeaderMenu = () => {
     const menuItems = useMainMenu();
-    const UserIcon = Icons.user;
-    const ChevronIcon = Icons.chevronDown;
+    const { t } = useTranslation();
 
     return (
-        <header className="bg-neutral-200 shadow-sm">
-            <nav className="hidden items-center justify-between px-10 py-6 md:flex">
-                <ul className="flex items-center gap-6 font-medium text-gray-200">
-                    <li className="mr-10 text-2xl font-bold text-brand-100">GTO-G</li>
-                    {menuItems.map((item) => {
-                        const ItemIcon = item.icon ? menuIcon(item.icon) : null;
-                        return (
-                            <li key={item.id} className="flex items-center gap-2 hover:text-brand-100">
-                                {ItemIcon && <ItemIcon aria-hidden className="size-[1em]" />}
-                                <Link to={item.route} className="transition">
-                                    {item.name}
-                                </Link>
-                            </li>
-                        );
-                    })}
-                </ul>
-                <ul className="flex items-center gap-5 font-medium text-gray-200">
-                    <li className="flex items-center gap-2 hover:text-brand-100">
-                        <UserIcon aria-hidden className="size-[1em] fill-current" />
-                        <Link to="/user" className="hidden transition lg:flex">
-                            {USER.name} {USER.surname[0]}
-                        </Link>
-                        <Link to="/user" className="flex transition lg:hidden">
-                            {USER.name[0]}
-                            {USER.surname[0]}
-                        </Link>
-                        <ChevronIcon aria-hidden className="size-[1em]" />
-                    </li>
-                </ul>
-            </nav>
-            <nav className="flex items-center justify-between px-10 py-6 md:hidden">
-                <ul className="flex items-center gap-8 font-medium text-gray-200">
-                    <li className="text-2xl font-bold text-brand-100">GTO-G</li>
+        <header className="sticky top-0 z-30 bg-panel shadow-header">
+            <div className="flex h-16 items-center justify-between gap-4 border-b border-line-header px-[var(--page-gutter)]">
+                <Logo />
+                <UserMenu />
+            </div>
+            <nav className="overflow-x-auto border-b border-line-header">
+                <ul className="mx-auto flex min-h-12 w-full max-w-[var(--content-max-width)] min-w-max items-center gap-1 px-[var(--page-gutter)] lg:justify-center">
                     {menuItems.map((item) => {
                         const ItemIcon = menuIcon(item.icon ?? '');
                         return (
-                            <li key={item.id} className="flex items-center gap-2">
-                                <Link
+                            <li key={item.id}>
+                                <NavLink
                                     to={item.route}
-                                    aria-label={item.name}
-                                    className="text-2xl transition hover:text-brand-100"
+                                    end
+                                    className={({ isActive }) =>
+                                        clsx(
+                                            'inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors hover:bg-raised hover:text-brand-fg',
+                                            isActive ? 'bg-raised text-brand-fg' : 'text-fg-soft',
+                                        )
+                                    }
                                 >
                                     <ItemIcon aria-hidden className="size-[1em]" />
-                                </Link>
+                                    {menuName(t, item.name)}
+                                </NavLink>
                             </li>
                         );
                     })}
-                </ul>
-                <ul className="flex items-center gap-5 font-medium text-gray-200">
-                    <li>
-                        <Link to="/user" aria-label="User" className="text-2xl transition hover:text-brand-100">
-                            <UserIcon aria-hidden className="size-[1em] fill-current" />
-                        </Link>
-                    </li>
                 </ul>
             </nav>
         </header>

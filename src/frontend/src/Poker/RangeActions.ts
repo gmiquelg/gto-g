@@ -20,7 +20,10 @@ export function totalFrequency(items: readonly { frequency: number }[]): number 
 
 export type FrequencyForm = Record<Action, string>;
 
-export type FormValidation = { ok: true; actions: ActionFrequency[] } | { ok: false; error: string };
+/** Why a form cannot be saved; the UI turns it into a translated message. */
+export type FormError = { kind: 'empty' } | { kind: 'total'; total: number };
+
+export type FormValidation = { ok: true; actions: ActionFrequency[] } | { ok: false; error: FormError };
 
 /** Turns the edit form into the actions to save; empty fields are left out. */
 export function validateFrequencyForm(form: FrequencyForm): FormValidation {
@@ -28,9 +31,9 @@ export function validateFrequencyForm(form: FrequencyForm): FormValidation {
         action,
         frequency: Number(form[action]),
     }));
-    if (actions.length === 0) return { ok: false, error: 'Enter at least one action.' };
+    if (actions.length === 0) return { ok: false, error: { kind: 'empty' } };
     const total = totalFrequency(actions);
-    if (total !== REQUIRED_TOTAL) return { ok: false, error: `Values must sum to 100. Current: ${total}` };
+    if (total !== REQUIRED_TOTAL) return { ok: false, error: { kind: 'total', total } };
     return { ok: true, actions };
 }
 

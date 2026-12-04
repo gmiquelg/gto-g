@@ -1,10 +1,22 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
     <head>
         <meta charset="UTF-8" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>GTO-G</title>
+        <script>
+            // Applies the saved theme before the app starts, so the page never shows the wrong theme for a moment.
+            // Same key and rules as src/Storage/PreferencesStore.ts and src/Theme/Theme.ts.
+            try {
+                const saved = JSON.parse(localStorage.getItem('gtog.preferences.device') ?? '{}');
+                const preference = ['dark', 'light', 'device'].includes(saved?.theme) ? saved.theme : 'dark';
+                const device = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                document.documentElement.dataset.theme = preference === 'device' ? device : preference;
+            } catch {
+                // Unreadable storage: keep the default dark theme.
+            }
+        </script>
     </head>
     <body>
         <div id="root"></div>

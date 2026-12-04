@@ -1,12 +1,14 @@
+import { useTranslation } from '@/Hooks/usePreferences';
 import type { ActionRecord } from '@/Poker/PreflopEngine';
 import SeatLabel from './SeatLabel';
 
-const VillainAction = ({ action, placement }: { action: ActionRecord; placement: string }) => (
-    <SeatLabel placement={placement} className="z-20 text-danger-100">
-        {action.action === 'raise' && `Raise ${action.size}BB`}
-        {action.action === 'call' && `Call ${action.size}BB`}
-        {action.action === 'fold' && 'Fold'}
-    </SeatLabel>
-);
+const VillainAction = ({ action, placement }: { action: ActionRecord; placement: string }) => {
+    const { t } = useTranslation();
+    return (
+        <SeatLabel placement={placement} className="z-20 text-danger-fg">
+            {t(`trainer.villainActions.${action.action}`, { amount: action.size })}
+        </SeatLabel>
+    );
+};
 
 export default VillainAction;

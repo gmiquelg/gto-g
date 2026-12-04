@@ -29,14 +29,14 @@ describe('range actions', () => {
     it('rejects an empty form', () => {
         expect(validateFrequencyForm({ raise: '', call: '', fold: '' })).toEqual({
             ok: false,
-            error: 'Enter at least one action.',
+            error: { kind: 'empty' },
         });
     });
 
     it('rejects a total other than 100', () => {
         expect(validateFrequencyForm({ raise: '60', call: '30', fold: '' })).toEqual({
             ok: false,
-            error: 'Values must sum to 100. Current: 90',
+            error: { kind: 'total', total: 90 },
         });
     });
 });

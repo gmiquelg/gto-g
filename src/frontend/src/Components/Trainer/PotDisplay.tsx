@@ -1,7 +1,12 @@
-const PotDisplay = ({ pot }: { pot: number }) => (
-    <div className="absolute left-1/2 -translate-x-1/2 translate-y-[4rem] rounded-md border border-neutral-400 bg-neutral-300 px-3 py-1 text-xs font-bold whitespace-nowrap text-brand-100 shadow-lg">
-        Pot: {pot}BB
-    </div>
-);
+import { useTranslation } from '@/Hooks/usePreferences';
+
+const PotDisplay = ({ pot }: { pot: number }) => {
+    const { t } = useTranslation();
+    return (
+        <div className="absolute left-1/2 -translate-x-1/2 translate-y-[4rem] rounded-md border border-line bg-raised px-3 py-1 text-xs font-medium whitespace-nowrap text-brand-fg shadow-sm">
+            {t('trainer.pot', { amount: pot })}
+        </div>
+    );
+};
 
 export default PotDisplay;

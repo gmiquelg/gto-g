@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { useTranslation } from '@/Hooks/usePreferences';
 import type { Role } from '@/Hooks/useTrainerSession';
 
 interface BubblesProps {
@@ -8,25 +9,28 @@ interface BubblesProps {
 }
 
 const ROLE_STYLES: Readonly<Record<Role, string>> = {
-    hero: 'bg-neutral-300 border-brand-100 shadow-glow-brand text-brand-100',
-    villain: 'bg-neutral-300 border-danger-100 shadow-glow-danger text-danger-100',
+    hero: 'bg-raised border-brand shadow-glow-brand text-brand-fg',
+    villain: 'bg-raised border-danger shadow-glow-danger text-danger-fg',
 };
 
 /** The round seat with the position name and, when set, its role. Seats without a role fade while training. */
 const Bubbles = ({ positionName, role, isTraining }: BubblesProps) => {
+    const { t } = useTranslation();
     const idleStyle = isTraining
-        ? 'bg-neutral-100 border-neutral-300 text-neutral-300'
-        : 'bg-neutral-300 border-neutral-400 text-gray-200 hover:border-brand-100/50';
+        ? 'bg-page border-line-subtle text-fg-ghost'
+        : 'bg-raised border-line text-fg hover:border-brand/50';
 
     return (
         <div
             className={clsx(
-                'flex h-full w-full flex-col items-center justify-center rounded-full border-4 font-bold transition-all duration-300',
+                'flex h-full w-full flex-col items-center justify-center rounded-full border-2 font-medium transition-all duration-300',
                 role ? ROLE_STYLES[role] : idleStyle,
             )}
         >
             <span className={isTraining && !role ? 'text-sm' : 'text-lg'}>{positionName ?? '?'}</span>
-            {role && <span className="text-[10px] tracking-widest uppercase opacity-80">{role}</span>}
+            {role && (
+                <span className="text-[10px] tracking-widest uppercase opacity-80">{t(`trainer.roles.${role}`)}</span>
+            )}
         </div>
     );
 };

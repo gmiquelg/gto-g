@@ -1,18 +1,13 @@
-import GreyTitleLayout from '@/Layouts/GreyTitleLayout';
 import MainLayout from '@/Layouts/MainLayout';
-import PageLayout from '@/Layouts/PageLayout';
+import { useTranslation } from '@/Hooks/usePreferences';
 
-const Home = () => (
-    <MainLayout title="Home">
-        <div className="mb-10 flex w-full flex-col">
-            <GreyTitleLayout title="Home" />
-            <PageLayout>
-                <div className="flex flex-col items-center">
-                    <p className="text-gray-600">This is the Home component loaded dynamically inside MainLayout!</p>
-                </div>
-            </PageLayout>
-        </div>
-    </MainLayout>
-);
+const Home = () => {
+    const { t } = useTranslation();
+    return (
+        <MainLayout title={t('home.title')}>
+            <p className="leading-[1.6] text-fg-muted">{t('home.intro')}</p>
+        </MainLayout>
+    );
+};
 
 export default Home;

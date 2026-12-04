@@ -1,9 +1,9 @@
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { MENU, POSITIONS, RANGE_ACTIONS, RANGES } from '@/Test/Fixtures';
 import { mockApi } from '@/Test/MockApi';
+import { renderWithProviders } from '@/Test/Render';
 import Study from './Study';
 
 describe('Study page', () => {
@@ -18,11 +18,7 @@ describe('Study page', () => {
                 body: [{ id: 20, rangeId: 10, handId: 92, action: 'call', frequency: 100 }],
             }),
         });
-        render(
-            <MemoryRouter>
-                <Study />
-            </MemoryRouter>,
-        );
+        renderWithProviders(<Study />);
 
         await user.click(await screen.findByRole('button', { name: 'UTG' }));
         expect(screen.getByRole('button', { name: 'UTG' })).toHaveAttribute('aria-pressed', 'true');
@@ -32,7 +28,7 @@ describe('Study page', () => {
         await screen.findByTestId('segment-call');
 
         await user.click(screen.getByRole('button', { name: 'AKo' }));
-        await user.type(screen.getByLabelText('call'), '100');
+        await user.type(screen.getByLabelText('Call'), '100');
         await user.click(screen.getByRole('button', { name: 'Save' }));
 
         const ako = await screen.findByRole('button', { name: 'AKo' });

@@ -42,7 +42,7 @@ Inside `src/frontend/` with Node 26:
 
 ```bash
 npm ci
-npm run lint                     # ESLint (also keeps Api/ and Poker/ free of React and DOM code)
+npm run lint                     # ESLint (also keeps the framework-free folders free of React and DOM code)
 npm run typecheck                # strict TypeScript
 npm run format:check             # Prettier (npm run format to fix)
 npm run test                     # Vitest + React Testing Library; the API is mocked, no backend needed

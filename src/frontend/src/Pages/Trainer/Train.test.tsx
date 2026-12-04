@@ -1,9 +1,9 @@
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { MENU, POSITIONS } from '@/Test/Fixtures';
 import { mockApi } from '@/Test/MockApi';
+import { renderWithProviders } from '@/Test/Render';
 import Train from './Train';
 
 describe('Train page', () => {
@@ -12,17 +12,13 @@ describe('Train page', () => {
         mockApi({ '/api/menus/MMAIN': MENU, '/api/positions': POSITIONS });
         // Seats: hero UTG (0), villain BB (5). The rest of the draws shuffle the deck.
         vi.spyOn(Math, 'random').mockReturnValue(0);
-        render(
-            <MemoryRouter>
-                <Train />
-            </MemoryRouter>,
-        );
+        renderWithProviders(<Train />);
 
         // Pick the hero seat (UTG) before starting.
         const utgSeat = (await screen.findByText('UTG')).closest('[data-testid^="seat-"]') as HTMLElement;
         await user.hover(utgSeat);
-        await user.click(within(utgSeat).getByRole('button', { name: 'HERO' }));
-        expect(within(utgSeat).getByText('hero')).toBeInTheDocument();
+        await user.click(within(utgSeat).getByRole('button', { name: 'Hero' }));
+        expect(within(utgSeat).getByText('Hero')).toBeInTheDocument();
 
         await user.click(screen.getByRole('button', { name: 'Flop' }));
         expect(screen.getByRole('button', { name: 'Flop' })).toHaveAttribute('aria-pressed', 'true');
@@ -42,27 +38,40 @@ describe('Train page', () => {
         await user.click(screen.getByRole('button', { name: 'STOP' }));
         expect(screen.getByRole('button', { name: 'START' })).toBeInTheDocument();
         expect(screen.queryAllByTestId('card')).toHaveLength(0);
-        expect(within(utgSeat).getByText('hero')).toBeInTheDocument();
+        expect(within(utgSeat).getByText('Hero')).toBeInTheDocument();
     });
 
     it('shows the villain open and the call option when the villain acts first', async () => {
         const user = userEvent.setup({ skipHover: true });
         mockApi({ '/api/menus/MMAIN': MENU, '/api/positions': POSITIONS });
         vi.spyOn(Math, 'random').mockReturnValue(0);
-        render(
-            <MemoryRouter>
-                <Train />
-            </MemoryRouter>,
-        );
+        renderWithProviders(<Train />);
 
         const bbSeat = (await screen.findByText('BB')).closest('[data-testid^="seat-"]') as HTMLElement;
         await user.hover(bbSeat);
-        await user.click(within(bbSeat).getByRole('button', { name: 'HERO' }));
+        await user.click(within(bbSeat).getByRole('button', { name: 'Hero' }));
         await user.click(screen.getByRole('button', { name: 'START' }));
 
         expect(screen.getByText('Raise 3BB')).toBeInTheDocument();
         expect(screen.getByText('Pot: 4.5BB')).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'CALL 3BB' }));
         expect(screen.getByText('You called 3BB. Pot: 7.5BB')).toBeInTheDocument();
+    });
+
+    it('plays in Spanish', async () => {
+        const user = userEvent.setup({ skipHover: true });
+        mockApi({ '/api/menus/MMAIN': MENU, '/api/positions': POSITIONS });
+        vi.spyOn(Math, 'random').mockReturnValue(0);
+        renderWithProviders(<Train />, { preferences: { language: 'es' } });
+
+        const bbSeat = (await screen.findByText('BB')).closest('[data-testid^="seat-"]') as HTMLElement;
+        await user.hover(bbSeat);
+        await user.click(within(bbSeat).getByRole('button', { name: 'Héroe' }));
+        await user.click(screen.getByRole('button', { name: 'EMPEZAR' }));
+
+        expect(screen.getByText('Sube 3BB')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'IGUALAR 3BB' }));
+        expect(screen.getByText('Has igualado 3BB. Bote: 7.5BB')).toBeInTheDocument();
+        expect(document.title).toBe('Entrenador | GTO-G');
     });
 });

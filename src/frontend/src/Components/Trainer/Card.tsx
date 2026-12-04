@@ -15,9 +15,9 @@ const Card = ({ card }: { card?: CardModel }) => {
         return (
             <div
                 data-testid="empty-card"
-                className="flex h-[4rem] w-full items-center justify-center rounded-lg border border-neutral-400 bg-neutral-400 opacity-50"
+                className="flex h-[4rem] w-full items-center justify-center rounded-lg border border-line bg-control opacity-50"
             >
-                <span className="text-xl font-bold text-gray-500">-</span>
+                <span className="text-xl font-medium text-fg-subtle">-</span>
             </div>
         );
     }
@@ -29,11 +29,11 @@ const Card = ({ card }: { card?: CardModel }) => {
         <div
             data-testid="card"
             className={clsx(
-                'relative flex h-[4rem] w-full flex-col items-center justify-center overflow-hidden rounded-lg shadow-xl',
+                'relative flex h-[4rem] w-full flex-col items-center justify-center overflow-hidden rounded-lg shadow-md',
                 style.background,
             )}
         >
-            <div className="pointer-events-none z-10 text-4xl font-bold text-white">{card.value}</div>
+            <div className="pointer-events-none z-10 text-4xl font-medium text-white">{card.value}</div>
             <div className={clsx('pointer-events-none absolute left-[5%] opacity-80', style.icon)}>
                 <SuitIcon aria-hidden className="size-[1em] fill-current text-6xl" />
             </div>

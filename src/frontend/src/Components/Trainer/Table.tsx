@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useState } from 'react';
 import type { Position } from '@/Api/PositionsApi';
+import { useTranslation } from '@/Hooks/usePreferences';
 import type { Role, Roles } from '@/Hooks/useTrainerSession';
 import type { Card } from '@/Poker/Cards';
 import type { ActionRecord } from '@/Poker/PreflopEngine';
@@ -63,15 +64,16 @@ const Table = ({
     onClearRole,
 }: TableProps) => {
     const [hoveredPositionId, setHoveredPositionId] = useState<number | null>(null);
+    const { t } = useTranslation();
 
     return (
-        <div className="relative flex h-[30rem] w-[20rem] items-center justify-center rounded-full border-4 border-neutral-300 lg:h-[15rem] lg:w-[35rem]">
+        <div className="relative flex h-[30rem] w-[20rem] items-center justify-center rounded-full border-2 border-line-subtle lg:h-[15rem] lg:w-[35rem]">
             <TableCards cards={boardCards} />
 
             {isTraining && pot !== undefined && <PotDisplay pot={pot} />}
 
             {loading ? (
-                <p className="text-gray-400">Loading positions...</p>
+                <p className="text-fg-muted">{t('trainer.loadingPositions')}</p>
             ) : (
                 SEATS.map((seat) => {
                     const position = positions[positionIndexAtSeat(seat, rotationOffset)];

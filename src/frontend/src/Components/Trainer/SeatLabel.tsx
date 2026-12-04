@@ -16,7 +16,7 @@ const SeatLabel = ({
     return (
         <span
             className={clsx(
-                'absolute flex items-center gap-1 text-[9px] font-bold whitespace-nowrap opacity-70',
+                'absolute flex items-center gap-1 text-[9px] font-medium whitespace-nowrap opacity-70',
                 placement,
                 className,
             )}

@@ -9,9 +9,9 @@ export const POSITIONS: Position[] = ['UTG', 'MP', 'CO', 'BTN', 'SB', 'BB'].map(
 }));
 
 export const MENU: MenuItem[] = [
-    { id: 1, name: 'Home', route: '/', icon: 'home', order: 1 },
-    { id: 2, name: 'Trainer', route: '/trainer', icon: 'trainer', order: 2 },
-    { id: 3, name: 'Study', route: '/study', icon: 'study', order: 3 },
+    { id: 1, name: 'menu.home', route: '/', icon: 'home', order: 1 },
+    { id: 2, name: 'menu.trainer', route: '/trainer', icon: 'trainer', order: 2 },
+    { id: 3, name: 'menu.study', route: '/study', icon: 'study', order: 3 },
 ];
 
 export const RANGES: Range[] = [

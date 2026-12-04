@@ -1,25 +1,32 @@
 import clsx from 'clsx';
 import { useState } from 'react';
+import { useTranslation } from '@/Hooks/usePreferences';
 import { sortByAction, totalFrequency, type ActionFrequency } from '@/Poker/RangeActions';
 import { ACTION_BACKGROUNDS } from './ActionColors';
 import EditModal from './EditModal';
 
-const Tooltip = ({ actions }: { actions: readonly ActionFrequency[] }) => (
-    <div className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 rounded-sm border border-neutral-700 bg-neutral-900 px-3 py-2 text-xs whitespace-nowrap shadow-lg">
-        {actions.length === 0 ? (
-            <span className="text-neutral-500">No actions</span>
-        ) : (
-            actions.map((item) => (
-                <div key={item.action} className="flex items-center gap-2">
-                    <div className={clsx('h-2 w-2 shrink-0 rounded-xs', ACTION_BACKGROUNDS[item.action])} />
-                    <span className="text-neutral-300 capitalize">
-                        {item.action}: {item.frequency}%
-                    </span>
-                </div>
-            ))
-        )}
-    </div>
-);
+const Tooltip = ({ actions }: { actions: readonly ActionFrequency[] }) => {
+    const { t } = useTranslation();
+    return (
+        <div className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 rounded-sm border border-line bg-overlay px-3 py-2 text-xs whitespace-nowrap shadow-sm">
+            {actions.length === 0 ? (
+                <span className="text-fg-faint">{t('study.noActions')}</span>
+            ) : (
+                actions.map((item) => (
+                    <div key={item.action} className="flex items-center gap-2">
+                        <div className={clsx('h-2 w-2 shrink-0 rounded-xs', ACTION_BACKGROUNDS[item.action])} />
+                        <span className="text-fg-ghost">
+                            {t('study.actionFrequency', {
+                                action: t(`actions.${item.action}`),
+                                frequency: item.frequency,
+                            })}
+                        </span>
+                    </div>
+                ))
+            )}
+        </div>
+    );
+};
 
 /** Action segments of a cell, left to right in action order, proportional to their frequency. */
 function segments(actions: readonly ActionFrequency[]) {
@@ -49,13 +56,13 @@ const RangeCell = ({ handName, actions, onSave }: RangeCellProps) => {
             <div
                 role="button"
                 aria-label={handName}
-                className="relative aspect-square w-full cursor-pointer overflow-hidden rounded-xs border border-neutral-700"
+                className="relative aspect-square w-full cursor-pointer overflow-hidden rounded-xs border border-line"
                 onMouseEnter={() => setHovered(true)}
                 onMouseLeave={() => setHovered(false)}
                 onClick={() => setEditing(true)}
             >
                 {sorted.length === 0 ? (
-                    <div className="absolute inset-0 bg-neutral-800" />
+                    <div className="absolute inset-0 bg-field" />
                 ) : (
                     segments(sorted).map((segment) => (
                         <div
@@ -68,7 +75,15 @@ const RangeCell = ({ handName, actions, onSave }: RangeCellProps) => {
                 )}
 
                 <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-sm font-semibold text-white">{handName}</span>
+                    <span
+                        className={clsx(
+                            'text-sm font-medium',
+                            // White on the action colours; the theme's text colour on an empty cell.
+                            sorted.length === 0 ? 'text-fg-strong' : 'text-white',
+                        )}
+                    >
+                        {handName}
+                    </span>
                 </div>
 
                 {hovered && (

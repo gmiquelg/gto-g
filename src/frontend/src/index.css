@@ -1,43 +1,61 @@
 @import 'tailwindcss';
 
 /*
- * Design tokens. Only these colours exist: Tailwind's default palette is removed so no component can use an
- * undeclared colour. Values match the Tailwind v3 look the app was built with.
+ * Design tokens, named after their role. Only these colours exist: Tailwind's default palette is removed, so no
+ * component can use an undeclared colour. The values here are the dark theme (the default); the light theme overrides
+ * them below under [data-theme='light']. The brand yellow, the range actions and the card suits are the same in both.
  */
 @theme {
     --color-*: initial;
 
+    /* Text sizes: half a step below Tailwind's defaults, for a finer look. */
+    --text-xs: 0.75rem;
+    --text-sm: 0.875rem;
+    --text-base: 0.9375rem;
+    --text-lg: 1.0625rem;
+    --text-xl: 1.1875rem;
+    --text-2xl: 1.375rem;
+
     --color-white: #ffffff;
     --color-black: #000000;
 
-    /* Brand gold */
-    --color-brand-100: #fcd982;
-    --color-brand-200: #ffeec4;
+    /* Surfaces */
+    --color-page: #181818;
+    --color-panel: #252525;
+    --color-raised: #2e2e2e;
+    --color-overlay: #181818;
+    --color-field: #252525;
+    --color-control: #3f3f3f;
+    --color-control-hover: #4f4f4f;
+    --color-control-strong: #8a8a8a;
+
+    /* Borders */
+    --color-line: #3f3f3f;
+    --color-line-subtle: #2e2e2e;
+    --color-line-strong: #8a8a8a;
+    --color-line-header: rgb(255 255 255 / 0.08);
+
+    /* Text, from most to least prominent */
+    --color-fg-strong: #ffffff;
+    --color-fg: #e5e7eb;
+    --color-fg-soft: #d1d5db;
+    --color-fg-muted: #9ca3af;
+    --color-fg-subtle: #8a8a8a;
+    --color-fg-faint: #4f4f4f;
+    --color-fg-ghost: #2e2e2e;
+
+    /* Brand yellow: fills, borders and selected states; brand-fg is brand-coloured text */
+    --color-brand: #fcd982;
+    --color-brand-hover: #ffeec4;
+    --color-brand-fg: #fcd982;
+    --color-on-brand: #181818;
     --color-title: #fae2a7;
 
-    /* Dark surfaces, darkest first */
-    --color-neutral-100: #181818;
-    --color-neutral-200: #252525;
-    --color-neutral-300: #2e2e2e;
-    --color-neutral-400: #3f3f3f;
-    --color-neutral-500: #4f4f4f;
-    --color-neutral-600: #8a8a8a;
-    --color-neutral-700: #404040;
-    --color-neutral-800: #262626;
-    --color-neutral-900: #171717;
-
-    /* Light text on dark surfaces */
-    --color-gray-200: #e5e7eb;
-    --color-gray-300: #d1d5db;
-    --color-gray-400: #9ca3af;
-    --color-gray-500: #6b7280;
-    --color-gray-600: #4b5563;
-    --color-gray-800: #1f2937;
-
-    /* Villain and destructive */
-    --color-danger-100: #ff4d4d;
-    --color-danger-200: #b30000;
+    /* Villain, errors and success */
+    --color-danger: #ff4d4d;
     --color-danger-hover: #f87171;
+    --color-danger-active: #b30000;
+    --color-danger-fg: #ff4d4d;
     --color-success: #4ade80;
 
     /* Range actions */
@@ -55,32 +73,88 @@
     --color-suit-club: #2ecc71;
     --color-suit-club-icon: #1d8348;
 
+    /* Soft elevation (header, cards, popovers), stronger in dark where shadows are harder to see */
+    --shadow-header: 0 0.25rem 1rem rgb(0 0 0 / 0.35);
+    --shadow-card: 0 0.5rem 1.5rem rgb(0 0 0 / 0.25);
+    --shadow-popover: 0 0.75rem 2rem rgb(0 0 0 / 0.45);
+    --shadow-dialog: 0 1rem 3rem rgb(0 0 0 / 0.4);
+
     --shadow-glow-brand: 0 0 15px rgb(252 217 130 / 0.4);
     --shadow-glow-danger: 0 0 15px rgb(255 77 77 / 0.3);
 
     --font-sans: system-ui, 'Segoe UI', Roboto, sans-serif;
 }
 
+/*
+ * Light theme: light neutral surfaces with dark text. The yellow stays the primary colour for fills, borders and
+ * selected states; yellow text would be unreadable on white, so brand-coloured text becomes a dark gold.
+ */
+@layer base {
+    :root[data-theme='light'] {
+        color-scheme: light;
+
+        --color-page: #f4f4f1;
+        --color-panel: #ffffff;
+        --color-raised: #e9e9e5;
+        --color-overlay: #ffffff;
+        --color-field: #f4f4f1;
+        --color-control: #d6d6d1;
+        --color-control-hover: #c4c4be;
+        --color-control-strong: #b0b0a9;
+
+        --color-line: #d6d6d1;
+        --color-line-subtle: #dcdcd7;
+        --color-line-strong: #9a9a93;
+        --color-line-header: rgb(0 0 0 / 0.06);
+
+        --color-fg-strong: #0d0d0c;
+        --color-fg: #1d1d1b;
+        --color-fg-soft: #3a3a37;
+        --color-fg-muted: #52524d;
+        --color-fg-subtle: #575752;
+        --color-fg-faint: #5c5c57;
+        --color-fg-ghost: #4f4f4a;
+
+        --color-brand-hover: #f2c75b;
+        --color-brand-fg: #6e5000;
+        --color-title: #6e5000;
+
+        --color-danger-hover: #d32f2f;
+        --color-danger-fg: #c21f1f;
+        --color-success: #157a3a;
+
+        --shadow-header: 0 0.25rem 1rem rgb(24 24 20 / 0.07);
+        --shadow-card: 0 0.5rem 1.5rem rgb(24 24 20 / 0.04);
+        --shadow-popover: 0 0.75rem 2rem rgb(24 24 20 / 0.14);
+        --shadow-dialog: 0 1rem 3rem rgb(24 24 20 / 0.08);
+    }
+}
+
 @layer base {
     :root {
-        font: 18px/145% var(--font-sans);
+        /* Page width and side margins of every page */
+        --content-max-width: 75rem;
+        --page-gutter: clamp(1rem, 4vw, 2rem);
+
+        font: 16px/1.5 var(--font-sans);
         letter-spacing: 0.18px;
-        color-scheme: light dark;
-        background: var(--color-neutral-100);
+        color-scheme: dark;
+        background: var(--color-page);
         font-synthesis: none;
         text-rendering: optimizeLegibility;
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
-
-        @media (max-width: 1024px) {
-            font-size: 16px;
-        }
     }
 
     html,
     body {
         height: 100%;
         margin: 0;
+    }
+
+    /* The root stays at 16px so rem spacing is unchanged; the text itself uses the smaller scale. */
+    body {
+        font-size: var(--text-base);
     }
 
     #root {
@@ -96,7 +170,16 @@
         cursor: pointer;
     }
 
+    /* A clear ring for keyboard users only; mouse clicks show nothing. */
+    a:focus-visible,
+    button:focus-visible,
+    [role='button']:focus-visible,
+    input:focus-visible {
+        outline: 3px solid var(--color-brand);
+        outline-offset: 3px;
+    }
+
     input::placeholder {
-        color: var(--color-gray-400);
+        color: var(--color-fg-muted);
     }
 }

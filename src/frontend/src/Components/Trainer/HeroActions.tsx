@@ -1,3 +1,4 @@
+import { useTranslation } from '@/Hooks/usePreferences';
 import type { Action } from '@/Poker/RangeActions';
 
 interface HeroActionsProps {
@@ -6,32 +7,35 @@ interface HeroActionsProps {
 }
 
 /** CALL is only offered when facing a raise (more than the big blind to call). */
-const HeroActions = ({ toCall, onAction }: HeroActionsProps) => (
-    <div className="flex gap-3">
-        <button
-            type="button"
-            onClick={() => onAction('fold')}
-            className="flex items-center rounded-md bg-neutral-400 px-5 py-2 font-bold text-white transition-all hover:bg-neutral-500"
-        >
-            FOLD
-        </button>
-        {toCall > 1 && (
+const HeroActions = ({ toCall, onAction }: HeroActionsProps) => {
+    const { t } = useTranslation();
+    return (
+        <div className="flex gap-3">
             <button
                 type="button"
-                onClick={() => onAction('call')}
-                className="flex items-center rounded-md bg-brand-100 px-5 py-2 font-bold text-neutral-100 transition-all hover:bg-brand-200"
+                onClick={() => onAction('fold')}
+                className="inline-flex min-h-11 items-center rounded-[0.65rem] bg-control px-5 font-medium text-fg-strong transition-colors hover:bg-control-hover"
             >
-                CALL {toCall}BB
+                {t('trainer.heroActions.fold')}
             </button>
-        )}
-        <button
-            type="button"
-            onClick={() => onAction('raise')}
-            className="flex items-center rounded-md bg-danger-100 px-5 py-2 font-bold text-white transition-all hover:bg-danger-hover"
-        >
-            RAISE
-        </button>
-    </div>
-);
+            {toCall > 1 && (
+                <button
+                    type="button"
+                    onClick={() => onAction('call')}
+                    className="inline-flex min-h-11 items-center rounded-[0.65rem] bg-brand px-5 font-medium text-on-brand transition-colors hover:bg-brand-hover"
+                >
+                    {t('trainer.heroActions.call', { amount: toCall })}
+                </button>
+            )}
+            <button
+                type="button"
+                onClick={() => onAction('raise')}
+                className="inline-flex min-h-11 items-center rounded-[0.65rem] bg-danger px-5 font-medium text-white transition-colors hover:bg-danger-hover"
+            >
+                {t('trainer.heroActions.raise')}
+            </button>
+        </div>
+    );
+};
 
 export default HeroActions;
