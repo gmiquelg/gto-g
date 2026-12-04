@@ -2,7 +2,7 @@ import type { MenuItem } from '@/Api/MenuApi';
 import type { Position } from '@/Api/PositionsApi';
 import type { Range, RangeAction } from '@/Api/StudyApi';
 
-export const POSITIONS: Position[] = ['UTG', 'MP', 'CO', 'BTN', 'SB', 'BB'].map((name, index) => ({
+export const POSITIONS: Position[] = ['LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB'].map((name, index) => ({
     id: index + 1,
     name,
     order: index + 1,
@@ -15,7 +15,7 @@ export const MENU: MenuItem[] = [
 ];
 
 export const RANGES: Range[] = [
-    { id: 10, heroPositionId: 1, villainPositionId: null, situationType: 'RFI', description: 'UTG open', order: 1 },
+    { id: 10, heroPositionId: 1, villainPositionId: null, situationType: 'RFI', description: 'LJ open', order: 1 },
     { id: 11, heroPositionId: 1, villainPositionId: 4, situationType: 'VS_3BET', description: 'vs BTN 3bet', order: 2 },
 ];
 

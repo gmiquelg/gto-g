@@ -20,8 +20,8 @@ describe('Study page', () => {
         });
         renderWithProviders(<Study />);
 
-        await user.click(await screen.findByRole('button', { name: 'UTG' }));
-        expect(screen.getByRole('button', { name: 'UTG' })).toHaveAttribute('aria-pressed', 'true');
+        await user.click(await screen.findByRole('button', { name: 'LJ' }));
+        expect(screen.getByRole('button', { name: 'LJ' })).toHaveAttribute('aria-pressed', 'true');
 
         await user.click(await screen.findByRole('button', { name: 'RFI' }));
         expect(screen.getByRole('button', { name: 'vs BTN 3bet' })).toBeInTheDocument();
@@ -52,7 +52,7 @@ describe('Study page', () => {
 
         mockApi({ '/api/positions': POSITIONS });
         await user.click(screen.getByRole('button', { name: 'Retry' }));
-        expect(await screen.findByRole('button', { name: 'UTG' })).toBeInTheDocument();
+        expect(await screen.findByRole('button', { name: 'LJ' })).toBeInTheDocument();
     });
 
     it('tells when a position has no ranges', async () => {
@@ -60,7 +60,7 @@ describe('Study page', () => {
         mockApi({ '/api/positions': POSITIONS, '/api/study/ranges?heroPositionId=2': [] });
         renderWithProviders(<Study />);
 
-        await user.click(await screen.findByRole('button', { name: 'MP' }));
+        await user.click(await screen.findByRole('button', { name: 'HJ' }));
         expect(await screen.findByText('There are no ranges for this position yet.')).toBeInTheDocument();
     });
 
@@ -72,7 +72,7 @@ describe('Study page', () => {
             '/api/study/ranges/10/actions': NEVER,
         });
         renderWithProviders(<Study />);
-        await user.click(await screen.findByRole('button', { name: 'UTG' }));
+        await user.click(await screen.findByRole('button', { name: 'LJ' }));
         await user.click(await screen.findByRole('button', { name: 'RFI' }));
 
         expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();

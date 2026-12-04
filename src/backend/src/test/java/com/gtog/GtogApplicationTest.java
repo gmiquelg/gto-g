@@ -46,7 +46,7 @@ class GtogApplicationTest {
 
     @Test
     void savesAndReadsHandActions() throws Exception {
-        Position utg = positionRepository.save(new Position("UTG", 1));
+        Position utg = positionRepository.save(new Position("LJ", 6, 1));
         Range range = rangeRepository.save(new Range(utg.getId(), null, "RFI", "Raise first in", 1));
         String actionsUrl = "/api/study/ranges/" + range.getId() + "/actions";
 

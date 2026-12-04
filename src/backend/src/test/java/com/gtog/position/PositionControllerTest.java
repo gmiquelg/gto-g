@@ -22,13 +22,22 @@ class PositionControllerTest {
     private PositionService positionService;
 
     @Test
-    void returnsPositions() throws Exception {
-        when(positionService.findAll()).thenReturn(List.of(new PositionResponse(1L, "UTG", 1)));
+    void returnsTheSixMaxPositionsByDefault() throws Exception {
+        when(positionService.findByTableSize(6)).thenReturn(List.of(new PositionResponse(1L, "LJ", 1)));
 
         mockMvc.perform(get("/api/positions"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[0].name").value("UTG"))
+                .andExpect(jsonPath("$[0].name").value("LJ"))
                 .andExpect(jsonPath("$[0].order").value(1));
+    }
+
+    @Test
+    void returnsThePositionsOfTheAskedTableSize() throws Exception {
+        when(positionService.findByTableSize(9)).thenReturn(List.of(new PositionResponse(7L, "UTG", 1)));
+
+        mockMvc.perform(get("/api/positions").param("tableSize", "9"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("UTG"));
     }
 }

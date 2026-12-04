@@ -40,15 +40,17 @@ class StudyPersistenceTest {
 
     @BeforeEach
     void createPositions() {
-        btn = positionRepository.save(new Position("BTN", 4));
-        utg = positionRepository.save(new Position("UTG", 1));
+        btn = positionRepository.save(new Position("BTN", 6, 4));
+        utg = positionRepository.save(new Position("LJ", 6, 1));
     }
 
     @Test
     void returnsPositionsBySortOrder() {
-        assertThat(positionRepository.findAllByOrderBySortOrderAsc())
+        positionRepository.save(new Position("UTG", 9, 1));
+
+        assertThat(positionRepository.findByTableSizeOrderBySortOrderAsc(6))
                 .extracting(Position::getName)
-                .containsExactly("UTG", "BTN");
+                .containsExactly("LJ", "BTN");
     }
 
     @Test

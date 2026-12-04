@@ -10,15 +10,15 @@ describe('Train page', () => {
     it('starts a hand, plays it, deals the next one and stops', async () => {
         const user = userEvent.setup({ skipHover: true });
         mockApi({ '/api/menus/MMAIN': MENU, '/api/positions': POSITIONS });
-        // Seats: hero UTG (0), villain BB (5). The rest of the draws shuffle the deck.
+        // Seats: hero LJ (0), villain BB (5). The rest of the draws shuffle the deck.
         vi.spyOn(Math, 'random').mockReturnValue(0);
         renderWithProviders(<Train />);
 
-        // Pick the hero seat (UTG) before starting.
-        const utgSeat = (await screen.findByText('UTG')).closest('[data-testid^="seat-"]') as HTMLElement;
-        await user.hover(utgSeat);
-        await user.click(within(utgSeat).getByRole('button', { name: 'Hero' }));
-        expect(within(utgSeat).getByText('Hero')).toBeInTheDocument();
+        // Pick the hero seat (LJ) before starting.
+        const ljSeat = (await screen.findByText('LJ')).closest('[data-testid^="seat-"]') as HTMLElement;
+        await user.hover(ljSeat);
+        await user.click(within(ljSeat).getByRole('button', { name: 'Hero' }));
+        expect(within(ljSeat).getByText('Hero')).toBeInTheDocument();
 
         await user.click(screen.getByRole('button', { name: 'Flop' }));
         expect(screen.getByRole('button', { name: 'Flop' })).toHaveAttribute('aria-pressed', 'true');
@@ -38,7 +38,7 @@ describe('Train page', () => {
         await user.click(screen.getByRole('button', { name: 'STOP' }));
         expect(screen.getByRole('button', { name: 'START' })).toBeInTheDocument();
         expect(screen.queryAllByTestId('card')).toHaveLength(0);
-        expect(within(utgSeat).getByText('Hero')).toBeInTheDocument();
+        expect(within(ljSeat).getByText('Hero')).toBeInTheDocument();
     });
 
     it('shows the villain open and the call option when the villain acts first', async () => {
@@ -96,7 +96,7 @@ describe('Train page', () => {
 
         mockApi({ '/api/positions': POSITIONS });
         await user.click(screen.getByRole('button', { name: 'Retry' }));
-        expect(await screen.findByText('UTG')).toBeInTheDocument();
+        expect(await screen.findByText('LJ')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'START' })).toBeEnabled();
     });
 });

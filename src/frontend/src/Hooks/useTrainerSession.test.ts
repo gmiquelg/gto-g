@@ -31,22 +31,22 @@ describe('useTrainerSession', () => {
         expect(result.current.isTraining).toBe(true);
         expect(result.current.roles).toEqual({ 6: 'hero', 1: 'villain' });
         expect(result.current.rotationOffset).toBe(4); // (3 - 5 + 6) % 6
-        expect(result.current.hand).toMatchObject({ heroPosition: 'BB', villainPosition: 'UTG', pot: 4.5 });
-        expect(result.current.lastVillainAction).toEqual({ position: 'UTG', action: 'raise', size: 3 });
+        expect(result.current.hand).toMatchObject({ heroPosition: 'BB', villainPosition: 'LJ', pot: 4.5 });
+        expect(result.current.lastVillainAction).toEqual({ position: 'LJ', action: 'raise', size: 3 });
     });
 
     it('picks random seats when none are selected', async () => {
         // hero index 0, villain draws 0 (same, redrawn) then 0.99 → index 5
         const { result } = await session(fixedRandom(0, 0, 0.99));
         act(() => result.current.start());
-        expect(result.current.hand).toMatchObject({ heroPosition: 'UTG', villainPosition: 'BB' });
+        expect(result.current.hand).toMatchObject({ heroPosition: 'LJ', villainPosition: 'BB' });
     });
 
     it('fills only the missing seat at random', async () => {
         const { result } = await session(fixedRandom(0));
         act(() => result.current.setRole(1, 'hero'));
         act(() => result.current.start());
-        expect(result.current.hand?.villainPosition).toBe('MP');
+        expect(result.current.hand?.villainPosition).toBe('HJ');
     });
 
     it('plays an action and stops back to the manual selection', async () => {

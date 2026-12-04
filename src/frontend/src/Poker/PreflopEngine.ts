@@ -2,8 +2,8 @@ import { createDeck, rankIndex, shuffle, type Card, type Rank } from './Cards';
 import { defaultRandom, type RandomSource } from './Random';
 import type { Action } from './RangeActions';
 
-/** 6-max preflop action order (UTG first, BB last). */
-export const POSITION_ACTION_ORDER = ['UTG', 'MP', 'CO', 'BTN', 'SB', 'BB'] as const;
+/** 6-max preflop action order (LJ first, BB last), as the backend names the positions. */
+export const POSITION_ACTION_ORDER = ['LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB'] as const;
 
 export const BLINDS_POT = 1.5; // SB 0.5 + BB 1
 export const BIG_BLIND = 1;
