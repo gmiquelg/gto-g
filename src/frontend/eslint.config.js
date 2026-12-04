@@ -1,29 +1,52 @@
-import js from '@eslint/js'
-import globals from 'globals'
-import reactHooks from 'eslint-plugin-react-hooks'
-import reactRefresh from 'eslint-plugin-react-refresh'
-import { defineConfig, globalIgnores } from 'eslint/config'
+import js from '@eslint/js';
+import reactHooks from 'eslint-plugin-react-hooks';
+import reactRefresh from 'eslint-plugin-react-refresh';
+import { defineConfig, globalIgnores } from 'eslint/config';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
 
 export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{js,jsx}'],
-    extends: [
-      js.configs.recommended,
-      reactHooks.configs.flat.recommended,
-      reactRefresh.configs.vite,
-    ],
-    languageOptions: {
-      ecmaVersion: 2020,
-      globals: globals.browser,
-      parserOptions: {
-        ecmaVersion: 'latest',
-        ecmaFeatures: { jsx: true },
-        sourceType: 'module',
-      },
+    globalIgnores(['dist']),
+    {
+        files: ['**/*.{ts,tsx}'],
+        extends: [
+            js.configs.recommended,
+            tseslint.configs.recommended,
+            reactHooks.configs.flat.recommended,
+            reactRefresh.configs.vite,
+        ],
+        languageOptions: {
+            ecmaVersion: 'latest',
+            globals: globals.browser,
+        },
     },
-    rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+    {
+        // Api/ and Poker/ must stay reusable by a future React Native app.
+        files: ['src/Api/**/*.ts', 'src/Poker/**/*.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        {
+                            regex: '^(react|react-dom|react-router)(/.*)?$',
+                            message: 'Api/ and Poker/ must not depend on React or the router.',
+                        },
+                        { regex: '\\.css$', message: 'Api/ and Poker/ must not import styles.' },
+                        {
+                            regex: '^@/(Components|Hooks|Layouts|Pages)(/.*)?$',
+                            message: 'Api/ and Poker/ must not import UI code.',
+                        },
+                    ],
+                },
+            ],
+            'no-restricted-globals': ['error', 'window', 'document', 'localStorage', 'navigator'],
+        },
     },
-  },
-])
+    {
+        files: ['src/**/*.test.{ts,tsx}', 'src/Test/**/*.ts'],
+        rules: {
+            'react-refresh/only-export-components': 'off',
+        },
+    },
+]);
