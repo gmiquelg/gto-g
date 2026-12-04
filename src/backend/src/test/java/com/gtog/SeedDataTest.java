@@ -9,8 +9,11 @@ import com.gtog.spot.SpotRepository;
 import com.gtog.spot.SpotRepository.Format;
 import com.gtog.spot.SpotRepository.StoredAction;
 import com.gtog.spot.SpotRepository.StoredSpot;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
@@ -73,42 +76,24 @@ class SeedDataTest {
     }
 
     @Test
-    void createsOneCompleteOpenRangePerPositionExceptTheBigBlind() {
-        assertThat(jdbc.queryForList("""
-                        SELECT p.name FROM ranges r JOIN positions p ON p.id = r.hero_position_id
-                        WHERE r.situation_type = 'RFI' AND r.villain_position_id IS NULL ORDER BY p.sort_order""", String.class)).containsExactly("LJ", "HJ", "CO", "BTN", "SB");
-
-        // Every hand of every range has exactly one action at 100 %.
-        List<Map<String, Object>> perRange = jdbc.queryForList("""
-                SELECT range_id, COUNT(*) AS actions, COUNT(DISTINCT hand_id) AS hands, MIN(frequency) AS low,
-                       MAX(frequency) AS high
-                FROM range_actions GROUP BY range_id""");
-        assertThat(perRange).hasSize(5).allSatisfy(range -> {
-            assertThat(((Number) range.get("actions")).intValue()).isEqualTo(HAND_COUNT);
-            assertThat(((Number) range.get("hands")).intValue()).isEqualTo(HAND_COUNT);
-            assertThat(((Number) range.get("low")).doubleValue()).isEqualTo(100);
-            assertThat(((Number) range.get("high")).doubleValue()).isEqualTo(100);
-        });
-    }
-
-    @Test
     void openRangesWidenFromEarlyToLatePosition() {
-        // Hand IDs: 1 = AA, 13 = 22, 169 = 32o.
-        assertThat(actionOf("LJ", 1)).isEqualTo("raise");
-        assertThat(actionOf("LJ", 13)).isEqualTo("fold");
-        assertThat(actionOf("BTN", 13)).isEqualTo("raise");
-        assertThat(actionOf("BTN", 169)).isEqualTo("fold");
-        assertThat(raiseCount("LJ"))
-                .isLessThan(raiseCount("HJ"))
-                .isLessThan(raiseCount("CO"))
-                .isLessThan(raiseCount("BTN"));
+        Map<String, StoredSpot> firstIn = firstInSpots();
+        // Hand IDs: 1 = AA, 13 = 22, 169 = 32o. Strategies are [fold, raise] in tenths of a percent.
+        assertThat(firstIn.get("LJ").strategy()[0]).containsExactly(0, 1000);
+        assertThat(firstIn.get("LJ").strategy()[12]).containsExactly(1000, 0);
+        assertThat(firstIn.get("BTN").strategy()[12]).containsExactly(0, 1000);
+        assertThat(firstIn.get("BTN").strategy()[168]).containsExactly(1000, 0);
+        assertThat(raiseCount(firstIn.get("LJ")))
+                .isLessThan(raiseCount(firstIn.get("HJ")))
+                .isLessThan(raiseCount(firstIn.get("CO")))
+                .isLessThan(raiseCount(firstIn.get("BTN")));
     }
 
     @Test
     void movesTheOpenRangesToTheFirstInSpotsWithTheSameFrequencies() {
-        SpotRepository spots = spotRepository();
-        Format cash = spots.findFormat("cash-6max-100bb").orElseThrow();
-        List<StoredSpot> stored = spots.findSpots(cash.id());
+        // The old ranges exist only up to version 2.1, which copies them into the spots; version 3 drops them.
+        rebuildUpTo("2.1", "classpath:db/migration", "classpath:db/seed");
+        List<StoredSpot> stored = cashSpots();
 
         assertThat(stored)
                 .extracting(spot -> spot.actor() + " '" + spot.path() + "'")
@@ -119,13 +104,22 @@ class SeedDataTest {
                     .extracting(StoredAction::kind)
                     .containsExactly(ActionKind.FOLD, ActionKind.RAISE);
             for (int handId = 1; handId <= HAND_COUNT; handId++) {
-                int raise = actionOf(spot.actor(), handId).equals("raise") ? 1000 : 0;
+                int raise = oldActionOf(spot.actor(), handId).equals("raise") ? 1000 : 0;
                 assertThat(spot.strategy()[handId - 1])
                         .as(spot.actor() + " hand " + handId)
                         .containsExactly(1000 - raise, raise);
             }
         });
         assertThat(stored.getLast().actions().getLast().sizeBb()).isEqualByComparingTo("3");
+    }
+
+    @Test
+    void dropsTheOldRangeTables() {
+        assertThat(jdbc.queryForList(
+                        "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()",
+                        String.class))
+                .doesNotContain("ranges", "range_actions")
+                .contains("formats", "spots", "spot_actions");
     }
 
     @Test
@@ -154,23 +148,34 @@ class SeedDataTest {
         return new SpotRepository(jdbc, JsonMapper.builder().build());
     }
 
-    private String actionOf(String position, int handId) {
+    private List<StoredSpot> cashSpots() {
+        SpotRepository spots = spotRepository();
+        return spots.findSpots(spots.findFormat("cash-6max-100bb").orElseThrow().id());
+    }
+
+    private Map<String, StoredSpot> firstInSpots() {
+        return cashSpots().stream().collect(Collectors.toMap(StoredSpot::actor, Function.identity()));
+    }
+
+    private static long raiseCount(StoredSpot spot) {
+        return Arrays.stream(spot.strategy()).filter(hand -> hand[1] > 0).count();
+    }
+
+    private String oldActionOf(String position, int handId) {
         return jdbc.queryForObject("""
                 SELECT a.action FROM range_actions a JOIN ranges r ON r.id = a.range_id
                 JOIN positions p ON p.id = r.hero_position_id WHERE p.table_size = 6 AND p.name = ? AND a.hand_id = ?""", String.class, position, handId);
     }
 
-    private int raiseCount(String position) {
-        Integer count = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM range_actions a JOIN ranges r ON r.id = a.range_id
-                JOIN positions p ON p.id = r.hero_position_id WHERE p.name = ? AND a.action = 'raise'""", Integer.class, position);
-        return count == null ? 0 : count;
+    private void rebuild(String... locations) {
+        rebuildUpTo("latest", locations);
     }
 
-    private void rebuild(String... locations) {
+    private void rebuildUpTo(String target, String... locations) {
         Flyway flyway = Flyway.configure()
                 .dataSource(dataSource)
                 .locations(locations)
+                .target(target)
                 .cleanDisabled(false)
                 .load();
         flyway.clean();
