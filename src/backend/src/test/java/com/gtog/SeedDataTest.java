@@ -49,14 +49,14 @@ class SeedDataTest {
     }
 
     @Test
-    void createsTheMainMenu() {
+    void createsTheMainMenuWithTranslationKeys() {
         List<Map<String, Object>> items = jdbc.queryForList("""
                 SELECT i.name, i.route, i.icon FROM menu_item i JOIN menu m ON m.id = i.menu_id
                 WHERE m.code = 'MMAIN' ORDER BY i.sort_order""");
 
         assertThat(items)
                 .extracting(item -> item.get("name") + " " + item.get("route") + " " + item.get("icon"))
-                .containsExactly("Home / home", "Trainer /trainer trainer", "Study /study study");
+                .containsExactly("menu.home / home", "menu.trainer /trainer trainer", "menu.study /study study");
     }
 
     @Test
