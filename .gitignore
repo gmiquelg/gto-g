@@ -25,3 +25,10 @@ dist-ssr
 
 # Target
 target/
+
+# Local documentation
+/docs
+
+# Local environment (env.example is the tracked template)
+.env
+*.env

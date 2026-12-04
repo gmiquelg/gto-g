@@ -1,0 +1,11 @@
+# Profile used by the tests. It points to the disposable "db-test" MySQL service from compose.yaml
+# (never to the main database) and allows Flyway to clean it before the tests run.
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:mysql://localhost:3307/gtogdb_test}
+    username: ${TEST_DB_USERNAME:gtog_test}
+    password: ${TEST_DB_PASSWORD:gtog_test}
+  flyway:
+    clean-disabled: false
+    # Schema only: tests insert their own data. SeedDataTest checks db/seed separately.
+    locations: classpath:db/migration

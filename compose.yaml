@@ -1,0 +1,95 @@
+name: gto-g
+
+services:
+  app:
+    build:
+      context: ./src/backend
+    container_name: gto_g
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      DB_URL: jdbc:mysql://db:3306/${MYSQL_DATABASE}?serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false
+      DB_USERNAME: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app-network
+
+  frontend:
+    build:
+      context: ./src/frontend
+      target: development
+    container_name: gto_g_frontend
+    volumes:
+      # Source for hot reload; node_modules stays the image's (renew with `up -V` after dependency changes).
+      - ./src/frontend:/app
+      - /app/node_modules
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8000}:8000"
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - app-network
+
+  # Main database. Data persists in the db_data volume.
+  db:
+    image: mysql:8.4
+    command: --performance-schema=OFF
+    container_name: gto_g_db
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "127.0.0.1:3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - app-network
+
+  # Disposable database used only by the backend tests (`mvn verify`). Data lives in memory.
+  # Start it with: docker compose --profile test up -d db-test
+  db-test:
+    image: mysql:8.4
+    profiles: ["test"]
+    command: --performance-schema=OFF
+    container_name: gto_g_db_test
+    environment:
+      MYSQL_ROOT_PASSWORD: ${TEST_MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: gtogdb_test
+      MYSQL_USER: ${TEST_DB_USERNAME}
+      MYSQL_PASSWORD: ${TEST_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:3307:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    tmpfs:
+      - /var/lib/mysql
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  db_data:

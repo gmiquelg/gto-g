@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: gtog-backend
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/gtogdb}
+    username: ${DB_USERNAME:gtoguser}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    show-sql: ${SHOW_SQL:false}
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    clean-disabled: true
+    # db/migration holds the schema; db/seed the initial data of a fresh database (not used by the tests).
+    locations: classpath:db/migration,classpath:db/seed
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      base-path: /api
+      exposure:
+        include: health
+
+logging:
+  level:
+    root: ${LOG_LEVEL:INFO}
