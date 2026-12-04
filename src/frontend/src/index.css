@@ -183,3 +183,30 @@
         color: var(--color-fg-muted);
     }
 }
+
+/*
+ * Loading placeholder. Hidden for the first 150 ms, so a fast answer never flashes a skeleton, then a soft pulse.
+ * The space is reserved from the start, so nothing moves when it appears or when the data replaces it.
+ */
+@utility skeleton {
+    background-color: var(--color-raised);
+    animation:
+        skeleton-appear 150ms step-end both,
+        skeleton-pulse 1.6s ease-in-out 150ms infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: skeleton-appear 150ms step-end both;
+    }
+}
+
+@keyframes skeleton-appear {
+    from {
+        visibility: hidden;
+    }
+}
+
+@keyframes skeleton-pulse {
+    50% {
+        opacity: 0.55;
+    }
+}

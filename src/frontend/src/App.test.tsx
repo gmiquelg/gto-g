@@ -29,7 +29,8 @@ describe('access', () => {
         const { storage, auth } = await withAccount();
         renderWithProviders(<AppRoutes />, { storage, authService: auth, user: null, route: '/trainer' });
 
-        expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+        // Pages load on demand, so the first query of a page waits for it.
+        expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
         expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
 
         await user.type(screen.getByLabelText('Email'), 'ANA@example.com');
@@ -45,7 +46,7 @@ describe('access', () => {
         const { storage, auth } = await withAccount();
         renderWithProviders(<AppRoutes />, { storage, authService: auth, user: null, route: '/login' });
 
-        await user.type(screen.getByLabelText('Email'), 'ana@example.com');
+        await user.type(await screen.findByLabelText('Email'), 'ana@example.com');
         await user.type(screen.getByLabelText('Password'), 'Wrong#2026');
         await user.click(screen.getByRole('button', { name: 'Log in' }));
         const wrongPassword = (await screen.findByRole('alert')).textContent;
@@ -60,10 +61,10 @@ describe('access', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(wrongPassword);
     });
 
-    it('sends a logged-in user away from the login page', () => {
+    it('sends a logged-in user away from the login page', async () => {
         renderWithProviders(<AppRoutes />, { route: '/login' });
+        expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
         expect(screen.queryByRole('heading', { name: 'Log in' })).not.toBeInTheDocument();
-        expect(screen.getAllByRole('heading', { name: 'Home' })).not.toHaveLength(0);
     });
 });
 
@@ -74,7 +75,7 @@ describe('signup', () => {
         const auth = testAuthService(storage);
         renderWithProviders(<AppRoutes />, { storage, authService: auth, user: null, route: '/signup' });
 
-        await user.click(screen.getByRole('button', { name: 'Sign up' }));
+        await user.click(await screen.findByRole('button', { name: 'Sign up' }));
         expect(screen.getAllByText('This field is required.')).toHaveLength(5);
 
         // The password and its repetition are shown and hidden together.
@@ -105,15 +106,15 @@ describe('signup', () => {
         await user.click(screen.getByRole('button', { name: 'Sign up' }));
 
         // Signup does not log in: the login page opens with a notice.
-        expect(await screen.findByRole('status')).toHaveTextContent('Account created. You can log in now.');
+        expect(await screen.findByText('Account created. You can log in now.')).toBeInTheDocument();
         expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
         expect(await auth.currentUser()).toBeNull();
 
         await user.type(screen.getByLabelText('Email'), 'ana@example.com');
         await user.type(screen.getByLabelText('Password'), VALID_PASSWORD);
         await user.click(screen.getByRole('button', { name: 'Log in' }));
-        expect((await screen.findAllByRole('button', { name: 'Account menu of Ana Pi' }))[0]).toBeInTheDocument();
-        expect(screen.getAllByRole('heading', { name: 'Home' })).not.toHaveLength(0);
+        expect(await screen.findByRole('button', { name: 'Account menu of Ana Pi' })).toBeInTheDocument();
+        expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
     });
 
     it('tells when the email already has an account', async () => {
@@ -121,7 +122,7 @@ describe('signup', () => {
         const { storage, auth } = await withAccount();
         renderWithProviders(<AppRoutes />, { storage, authService: auth, user: null, route: '/signup' });
 
-        await user.type(screen.getByLabelText('Name'), 'Ana');
+        await user.type(await screen.findByLabelText('Name'), 'Ana');
         await user.type(screen.getByLabelText('Surname'), 'Pi');
         await user.type(screen.getByLabelText('Email'), 'Ana@Example.com');
         await user.type(screen.getByLabelText('Password'), VALID_PASSWORD);
@@ -138,8 +139,8 @@ describe('forgot password', () => {
         const { storage, auth } = await withAccount();
         renderWithProviders(<AppRoutes />, { storage, authService: auth, user: null, route: '/login' });
 
-        await user.click(screen.getByRole('link', { name: 'Forgot your password?' }));
-        expect(screen.getByText(/no email is sent/)).toBeInTheDocument();
+        await user.click(await screen.findByRole('link', { name: 'Forgot your password?' }));
+        expect(await screen.findByText(/no email is sent/)).toBeInTheDocument();
         await user.type(screen.getByLabelText('Email'), 'nobody@example.com');
         await user.type(screen.getByLabelText('New password'), 'NewPass#1');
         await user.type(screen.getByLabelText('Repeat password'), 'NewPass#1');
@@ -152,11 +153,11 @@ describe('forgot password', () => {
         await user.type(screen.getByLabelText('Email'), 'ana@example.com');
         await user.click(screen.getByRole('button', { name: 'Set new password' }));
 
-        expect(await screen.findByRole('status')).toHaveTextContent('Password updated. You can log in now.');
+        expect(await screen.findByText('Password updated. You can log in now.')).toBeInTheDocument();
         await user.type(screen.getByLabelText('Email'), 'ana@example.com');
         await user.type(screen.getByLabelText('Password'), 'NewPass#1');
         await user.click(screen.getByRole('button', { name: 'Log in' }));
-        expect((await screen.findAllByRole('button', { name: 'Account menu of Ana Pi' }))[0]).toBeInTheDocument();
+        expect(await screen.findByRole('button', { name: 'Account menu of Ana Pi' })).toBeInTheDocument();
     });
 });
 
@@ -170,7 +171,7 @@ describe('preferences per user', () => {
         renderWithProviders(<AppRoutes />, { storage, authService: auth, user: null, route: '/login' });
 
         await user.click(screen.getByRole('button', { name: 'ES' }));
-        expect(screen.getByRole('heading', { name: 'Iniciar sesión' })).toBeInTheDocument();
+        expect(await screen.findByRole('heading', { name: 'Iniciar sesión' })).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'EN' }));
         expect(document.documentElement.dataset.theme).toBe('dark');
 
@@ -197,7 +198,7 @@ describe('profile and settings', () => {
         const account = await auth.logIn(ANA.email, ANA.password);
         renderWithProviders(<AppRoutes />, { storage, authService: auth, user: account, route: '/profile' });
 
-        expect(screen.getByText('Member since December 4, 2026')).toBeInTheDocument();
+        expect(await screen.findByText('Member since December 4, 2026')).toBeInTheDocument();
         expect(screen.getByLabelText('Email')).toHaveAttribute('readonly');
         expect(screen.getByLabelText('Email')).toHaveValue('ana@example.com');
 
@@ -231,7 +232,7 @@ describe('profile and settings', () => {
         const account = await auth.logIn(ANA.email, ANA.password);
         renderWithProviders(<AppRoutes />, { storage, authService: auth, user: account, route: '/settings' });
 
-        await user.click(screen.getByRole('button', { name: 'Light' }));
+        await user.click(await screen.findByRole('button', { name: 'Light' }));
         await user.click(screen.getByRole('button', { name: 'Español' }));
 
         expect(screen.getAllByRole('heading', { name: 'Ajustes' })).not.toHaveLength(0);

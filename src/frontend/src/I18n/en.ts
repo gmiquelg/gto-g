@@ -111,6 +111,17 @@ export const en = {
         cancel: 'Cancel',
         save: 'Save',
         saving: 'Saving...',
+        loading: 'Loading',
+        retry: 'Retry',
+    },
+    loadError: {
+        network: 'The server did not answer. Check your connection and try again.',
+        other: 'This could not be loaded. Try again.',
+    },
+    pageError: {
+        title: 'Something went wrong',
+        message: 'This page could not be shown.',
+        reload: 'Reload page',
     },
     actions: {
         raise: 'Raise',
@@ -125,6 +136,7 @@ export const en = {
         title: 'Study',
         legend: 'Legend',
         noActions: 'No actions',
+        noRanges: 'There are no ranges for this position yet.',
         actionFrequency: '{action}: {frequency}%',
         total: 'Total: {total}%',
         errors: {
@@ -135,7 +147,6 @@ export const en = {
     },
     trainer: {
         title: 'Trainer',
-        loadingPositions: 'Loading positions...',
         startingSpot: 'Starting spot',
         stages: {
             preflop: 'Preflop',

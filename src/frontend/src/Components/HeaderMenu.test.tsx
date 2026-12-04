@@ -1,7 +1,8 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { MENU } from '@/Test/Fixtures';
-import { mockApi } from '@/Test/MockApi';
+import { mockApi, NEVER } from '@/Test/MockApi';
 import { renderWithProviders } from '@/Test/Render';
 import HeaderMenu from './HeaderMenu';
 
@@ -26,5 +27,28 @@ describe('HeaderMenu', () => {
         expect(await within(navigation).findByRole('link', { name: 'Entrenador' })).toHaveAttribute('href', '/trainer');
         expect(within(navigation).getByRole('link', { name: 'Estudio' })).toBeInTheDocument();
         expect(within(navigation).getByRole('link', { name: 'Ranges' })).toBeInTheDocument();
+    });
+
+    it('shows skeletons while the menu loads', () => {
+        mockApi({ '/api/menus/MMAIN': NEVER });
+        renderWithProviders(<HeaderMenu />);
+
+        const navigation = screen.getByRole('navigation');
+        expect(within(navigation).getByRole('status', { name: 'Loading' })).toBeInTheDocument();
+        expect(within(navigation).queryByRole('link')).not.toBeInTheDocument();
+    });
+
+    it('shows an error with Retry when the menu fails, and loads it again', async () => {
+        const user = userEvent.setup();
+        mockApi({});
+        renderWithProviders(<HeaderMenu />);
+
+        const navigation = screen.getByRole('navigation');
+        expect(await within(navigation).findByRole('alert')).toHaveTextContent('This could not be loaded. Try again.');
+
+        mockApi({ '/api/menus/MMAIN': MENU });
+        await user.click(within(navigation).getByRole('button', { name: 'Retry' }));
+        expect(await within(navigation).findByRole('link', { name: 'Trainer' })).toBeInTheDocument();
+        expect(within(navigation).queryByRole('alert')).not.toBeInTheDocument();
     });
 });

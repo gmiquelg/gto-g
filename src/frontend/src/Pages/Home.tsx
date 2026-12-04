@@ -1,12 +1,12 @@
-import MainLayout from '@/Layouts/MainLayout';
+import { Page } from '@/Layouts/MainLayout';
 import { useTranslation } from '@/Hooks/usePreferences';
 
 const Home = () => {
     const { t } = useTranslation();
     return (
-        <MainLayout title={t('home.title')}>
+        <Page title={t('home.title')}>
             <p className="leading-[1.6] text-fg-muted">{t('home.intro')}</p>
-        </MainLayout>
+        </Page>
     );
 };
 

@@ -9,7 +9,7 @@ import TextField from '@/Components/Form/TextField';
 import type { LoginState } from '@/Components/RouteState';
 import { useAuth } from '@/Hooks/useAuth';
 import { useTranslation } from '@/Hooks/usePreferences';
-import AuthLayout from '@/Layouts/AuthLayout';
+import { AuthPage } from '@/Layouts/AuthLayout';
 
 interface ResetForm {
     email: string;
@@ -62,7 +62,7 @@ const ForgotPassword = () => {
     };
 
     return (
-        <AuthLayout title={t('auth.forgotPassword.title')}>
+        <AuthPage title={t('auth.forgotPassword.title')}>
             <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
                 <p className="rounded-md border border-line bg-raised px-3 py-2 text-sm text-fg-soft">
                     {t('auth.forgotPassword.localNotice')}
@@ -93,7 +93,7 @@ const ForgotPassword = () => {
                     {t('auth.forgotPassword.backToLogin')}
                 </Link>
             </form>
-        </AuthLayout>
+        </AuthPage>
     );
 };
 

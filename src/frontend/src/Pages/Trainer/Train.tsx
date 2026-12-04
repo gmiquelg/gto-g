@@ -6,7 +6,7 @@ import HeroActions from '@/Components/Trainer/HeroActions';
 import Table from '@/Components/Trainer/Table';
 import { useTranslation, type Translate } from '@/Hooks/usePreferences';
 import { useTrainerSession, type Stage } from '@/Hooks/useTrainerSession';
-import MainLayout from '@/Layouts/MainLayout';
+import { Page } from '@/Layouts/MainLayout';
 import type { Card } from '@/Poker/Cards';
 import type { HandState } from '@/Poker/PreflopEngine';
 
@@ -34,14 +34,16 @@ interface ControlButtonProps {
     icon: Icon;
     iconClassName: string;
     onClick: () => void;
+    disabled?: boolean;
     children: ReactNode;
 }
 
-const ControlButton = ({ icon: ButtonIcon, iconClassName, onClick, children }: ControlButtonProps) => (
+const ControlButton = ({ icon: ButtonIcon, iconClassName, onClick, disabled, children }: ControlButtonProps) => (
     <button
         type="button"
         onClick={onClick}
-        className="inline-flex min-h-11 items-center rounded-[0.65rem] bg-brand px-5 font-medium text-on-brand transition-colors hover:bg-brand-hover"
+        disabled={disabled}
+        className="inline-flex min-h-11 items-center rounded-[0.65rem] bg-brand px-5 font-medium text-on-brand transition-colors not-disabled:hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
     >
         <ButtonIcon aria-hidden className={clsx('mr-2 size-[1em]', iconClassName)} />
         {children}
@@ -55,11 +57,11 @@ const Train = () => {
     const InfoIcon = Icons.info;
 
     return (
-        <MainLayout title={t('trainer.title')}>
+        <Page title={t('trainer.title')}>
             <div className="mt-20 flex flex-col items-center">
                 <Table
                     positions={session.positions}
-                    loading={session.loading}
+                    positionsLoad={session.positionsRequest}
                     boardCards={NO_BOARD}
                     roles={session.roles}
                     isTraining={isTraining}
@@ -94,6 +96,7 @@ const Train = () => {
                                 icon={Icons.play}
                                 iconClassName="fill-current text-2xl"
                                 onClick={session.start}
+                                disabled={session.positionsRequest.status !== 'ready'}
                             >
                                 {t('trainer.start')}
                             </ControlButton>
@@ -124,7 +127,7 @@ const Train = () => {
                     )}
                 </div>
             </div>
-        </MainLayout>
+        </Page>
     );
 };
 

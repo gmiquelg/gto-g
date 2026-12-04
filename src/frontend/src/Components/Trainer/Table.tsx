@@ -1,7 +1,9 @@
 import clsx from 'clsx';
 import { useState } from 'react';
 import type { Position } from '@/Api/PositionsApi';
-import { useTranslation } from '@/Hooks/usePreferences';
+import LoadError from '@/Components/LoadError';
+import { LoadingArea, Skeleton } from '@/Components/Skeleton';
+import type { Request } from '@/Hooks/useRequest';
 import type { Role, Roles } from '@/Hooks/useTrainerSession';
 import type { Card } from '@/Poker/Cards';
 import type { ActionRecord } from '@/Poker/PreflopEngine';
@@ -36,9 +38,13 @@ const LABEL_STYLES = [
 
 const SEATS = Array.from({ length: SEAT_COUNT }, (_, seat) => seat);
 
+/** Size of a seat, shared by the seats and their skeletons. */
+const SEAT_SIZE = 'absolute h-[4rem] w-[4rem] lg:h-[4.5rem] lg:w-[4.5rem]';
+
 interface TableProps {
     positions: readonly Position[];
-    loading: boolean;
+    /** The seats show once the positions are loaded; before that, skeletons or the error. */
+    positionsLoad: Request<Position[]>;
     boardCards: readonly Card[];
     roles: Roles;
     isTraining: boolean;
@@ -52,7 +58,7 @@ interface TableProps {
 
 const Table = ({
     positions,
-    loading,
+    positionsLoad,
     boardCards,
     roles,
     isTraining,
@@ -64,7 +70,6 @@ const Table = ({
     onClearRole,
 }: TableProps) => {
     const [hoveredPositionId, setHoveredPositionId] = useState<number | null>(null);
-    const { t } = useTranslation();
 
     return (
         <div className="relative flex h-[30rem] w-[20rem] items-center justify-center rounded-full border-2 border-line-subtle lg:h-[15rem] lg:w-[35rem]">
@@ -72,9 +77,23 @@ const Table = ({
 
             {isTraining && pot !== undefined && <PotDisplay pot={pot} />}
 
-            {loading ? (
-                <p className="text-fg-muted">{t('trainer.loadingPositions')}</p>
-            ) : (
+            {(positionsLoad.status === 'loading' || positionsLoad.status === 'idle') && (
+                <LoadingArea>
+                    {SEATS.map((seat) => (
+                        <Skeleton key={seat} className={clsx(SEAT_SIZE, 'rounded-full', SEAT_STYLES[seat])} />
+                    ))}
+                </LoadingArea>
+            )}
+
+            {positionsLoad.status === 'error' && (
+                <LoadError
+                    error={positionsLoad.error}
+                    onRetry={positionsLoad.retry}
+                    className="absolute top-full mt-6 justify-center"
+                />
+            )}
+
+            {positionsLoad.status === 'ready' &&
                 SEATS.map((seat) => {
                     const position = positions[positionIndexAtSeat(seat, rotationOffset)];
                     const role = position ? roles[position.id] : undefined;
@@ -87,10 +106,7 @@ const Table = ({
                         <div
                             key={seat}
                             data-testid={`seat-${seat}`}
-                            className={clsx(
-                                'absolute h-[4rem] w-[4rem] transition-all duration-200 lg:h-[4.5rem] lg:w-[4.5rem]',
-                                SEAT_STYLES[seat],
-                            )}
+                            className={clsx(SEAT_SIZE, 'transition-all duration-200', SEAT_STYLES[seat])}
                             onMouseEnter={() => position && !isTraining && setHoveredPositionId(position.id)}
                             onMouseLeave={() => setHoveredPositionId(null)}
                         >
@@ -116,8 +132,7 @@ const Table = ({
                             <Bubbles positionName={position?.name} role={role} isTraining={isTraining} />
                         </div>
                     );
-                })
-            )}
+                })}
         </div>
     );
 };

@@ -8,7 +8,7 @@ import SubmitButton from '@/Components/Form/SubmitButton';
 import TextField from '@/Components/Form/TextField';
 import { useAuth, useUser } from '@/Hooks/useAuth';
 import { useTranslation } from '@/Hooks/usePreferences';
-import MainLayout from '@/Layouts/MainLayout';
+import { Page } from '@/Layouts/MainLayout';
 
 type Status = 'idle' | 'busy' | 'done' | 'failed';
 
@@ -173,12 +173,12 @@ const PasswordChangeForm = () => {
 const Profile = () => {
     const { t } = useTranslation();
     return (
-        <MainLayout title={t('profile.title')}>
+        <Page title={t('profile.title')}>
             <div className="grid items-start gap-6 lg:grid-cols-2">
                 <DetailsForm />
                 <PasswordChangeForm />
             </div>
-        </MainLayout>
+        </Page>
     );
 };
 

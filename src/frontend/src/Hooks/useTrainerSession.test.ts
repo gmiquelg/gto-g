@@ -7,7 +7,7 @@ import { useTrainerSession } from './useTrainerSession';
 async function session(random = fixedRandom(0.5)) {
     mockApi({ '/api/positions': POSITIONS });
     const hook = renderHook(() => useTrainerSession(random));
-    await waitFor(() => expect(hook.result.current.loading).toBe(false));
+    await waitFor(() => expect(hook.result.current.positionsRequest.status).toBe('ready'));
     return hook;
 }
 
@@ -68,7 +68,7 @@ describe('useTrainerSession', () => {
     it('does not start without at least two positions', async () => {
         mockApi({ '/api/positions': [] });
         const { result } = renderHook(() => useTrainerSession());
-        await waitFor(() => expect(result.current.loading).toBe(false));
+        await waitFor(() => expect(result.current.positionsRequest.status).toBe('ready'));
         act(() => result.current.start());
         expect(result.current.isTraining).toBe(false);
     });

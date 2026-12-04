@@ -5,6 +5,7 @@ import { defaultRandom, randomIndex, type RandomSource } from '@/Poker/Random';
 import type { Action } from '@/Poker/RangeActions';
 import { rotationForHero } from '@/Poker/SeatLayout';
 import { usePositions } from './usePositions';
+import type { Request } from './useRequest';
 
 export type Role = 'hero' | 'villain';
 
@@ -15,8 +16,9 @@ export type Roles = Readonly<Record<number, Role>>;
 export type Stage = 'preflop' | 'flop';
 
 export interface TrainerSession {
+    /** Table positions; empty until they are loaded. */
     positions: Position[];
-    loading: boolean;
+    positionsRequest: Request<Position[]>;
     stage: Stage;
     roles: Roles;
     isTraining: boolean;
@@ -30,6 +32,8 @@ export interface TrainerSession {
     stop: () => void;
     act: (action: Action) => void;
 }
+
+const NO_POSITIONS: Position[] = [];
 
 function withRole(roles: Roles, positionId: number, role: Role): Roles {
     const next: Record<number, Role> = {};
@@ -73,7 +77,8 @@ function pickSeats(positions: readonly Position[], selections: Roles, random: Ra
 
 /** Trainer page state: seat selection, hand dealing and hero actions. */
 export function useTrainerSession(random: RandomSource = defaultRandom): TrainerSession {
-    const { positions, loading } = usePositions();
+    const positionsRequest = usePositions();
+    const positions = positionsRequest.data ?? NO_POSITIONS;
     const [stage, setStage] = useState<Stage>('preflop');
     const [selections, setSelections] = useState<Roles>({});
     const [roles, setRoles] = useState<Roles>({});
@@ -118,7 +123,7 @@ export function useTrainerSession(random: RandomSource = defaultRandom): Trainer
 
     return {
         positions,
-        loading,
+        positionsRequest,
         stage,
         roles,
         isTraining,

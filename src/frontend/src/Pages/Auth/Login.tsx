@@ -7,7 +7,7 @@ import TextField from '@/Components/Form/TextField';
 import { loginState } from '@/Components/RouteState';
 import { useAuth } from '@/Hooks/useAuth';
 import { useTranslation } from '@/Hooks/usePreferences';
-import AuthLayout from '@/Layouts/AuthLayout';
+import { AuthPage } from '@/Layouts/AuthLayout';
 
 const Login = () => {
     const { logIn } = useAuth();
@@ -33,7 +33,7 @@ const Login = () => {
     };
 
     return (
-        <AuthLayout title={t('auth.login.title')}>
+        <AuthPage title={t('auth.login.title')}>
             <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
                 {notice && !failed && <FormMessage kind="success">{t(`auth.login.${notice}`)}</FormMessage>}
                 {failed && <FormMessage kind="error">{t('auth.login.failed')}</FormMessage>}
@@ -62,7 +62,7 @@ const Login = () => {
                     </Link>
                 </p>
             </form>
-        </AuthLayout>
+        </AuthPage>
     );
 };
 

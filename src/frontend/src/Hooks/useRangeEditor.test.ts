@@ -20,42 +20,42 @@ describe('useRangeEditor', () => {
     it('goes from position to range to actions', async () => {
         studyApi();
         const { result } = renderHook(() => useRangeEditor());
-        await waitFor(() => expect(result.current.positions).toEqual(POSITIONS));
+        await waitFor(() => expect(result.current.positions.data).toEqual(POSITIONS));
 
         act(() => result.current.selectPosition(POSITIONS[0]!));
-        await waitFor(() => expect(result.current.ranges).toEqual(RANGES));
+        await waitFor(() => expect(result.current.ranges.data).toEqual(RANGES));
         expect(result.current.selectedRange).toBeNull();
 
         act(() => result.current.selectRange(RANGES[0]!));
-        await waitFor(() => expect(result.current.rangeActions).toEqual(RANGE_ACTIONS));
+        await waitFor(() => expect(result.current.rangeActions.data).toEqual(RANGE_ACTIONS));
     });
 
     it('clears the range when another position is selected', async () => {
         studyApi();
         const { result } = renderHook(() => useRangeEditor());
-        await waitFor(() => expect(result.current.positions).toHaveLength(6));
+        await waitFor(() => expect(result.current.positions.data).toHaveLength(6));
         act(() => result.current.selectPosition(POSITIONS[0]!));
-        await waitFor(() => expect(result.current.ranges).toHaveLength(2));
+        await waitFor(() => expect(result.current.ranges.data).toHaveLength(2));
         act(() => result.current.selectRange(RANGES[0]!));
-        await waitFor(() => expect(result.current.rangeActions).toHaveLength(3));
+        await waitFor(() => expect(result.current.rangeActions.data).toHaveLength(3));
 
         act(() => result.current.selectPosition(POSITIONS[1]!));
-        await waitFor(() => expect(result.current.selectedRange).toBeNull());
-        expect(result.current.ranges).toEqual([]);
-        expect(result.current.rangeActions).toEqual([]);
+        expect(result.current.selectedRange).toBeNull();
+        expect(result.current.rangeActions.status).toBe('idle');
+        await waitFor(() => expect(result.current.ranges.data).toEqual([]));
     });
 
     it('replaces the saved hand only', async () => {
         studyApi();
         const { result } = renderHook(() => useRangeEditor());
-        await waitFor(() => expect(result.current.positions).toHaveLength(6));
+        await waitFor(() => expect(result.current.positions.data).toHaveLength(6));
         act(() => result.current.selectPosition(POSITIONS[0]!));
-        await waitFor(() => expect(result.current.ranges).toHaveLength(2));
+        await waitFor(() => expect(result.current.ranges.data).toHaveLength(2));
         act(() => result.current.selectRange(RANGES[0]!));
-        await waitFor(() => expect(result.current.rangeActions).toHaveLength(3));
+        await waitFor(() => expect(result.current.rangeActions.data).toHaveLength(3));
 
         await act(() => result.current.saveHand(14, [{ action: 'fold', frequency: 100 }]));
-        expect(result.current.rangeActions).toEqual([
+        expect(result.current.rangeActions.data).toEqual([
             RANGE_ACTIONS[0],
             { id: 9, rangeId: 10, handId: 14, action: 'fold', frequency: 100 },
         ]);
@@ -64,15 +64,15 @@ describe('useRangeEditor', () => {
     it('rejects with the backend message when saving fails', async () => {
         studyApi();
         const { result } = renderHook(() => useRangeEditor());
-        await waitFor(() => expect(result.current.positions).toHaveLength(6));
+        await waitFor(() => expect(result.current.positions.data).toHaveLength(6));
         act(() => result.current.selectPosition(POSITIONS[0]!));
-        await waitFor(() => expect(result.current.ranges).toHaveLength(2));
+        await waitFor(() => expect(result.current.ranges.data).toHaveLength(2));
         act(() => result.current.selectRange(RANGES[0]!));
-        await waitFor(() => expect(result.current.rangeActions).toHaveLength(3));
+        await waitFor(() => expect(result.current.rangeActions.data).toHaveLength(3));
 
         await expect(result.current.saveHand(1, [{ action: 'fold', frequency: 100 }])).rejects.toThrow(
             'Resource not found',
         );
-        expect(result.current.rangeActions).toEqual(RANGE_ACTIONS);
+        expect(result.current.rangeActions.data).toEqual(RANGE_ACTIONS);
     });
 });

@@ -110,6 +110,17 @@ export const es: Messages = {
         cancel: 'Cancelar',
         save: 'Guardar',
         saving: 'Guardando...',
+        loading: 'Cargando',
+        retry: 'Reintentar',
+    },
+    loadError: {
+        network: 'El servidor no ha respondido. Revisa tu conexión y vuelve a intentarlo.',
+        other: 'No se ha podido cargar. Vuelve a intentarlo.',
+    },
+    pageError: {
+        title: 'Algo ha ido mal',
+        message: 'Esta página no se ha podido mostrar.',
+        reload: 'Recargar la página',
     },
     actions: {
         raise: 'Subir',
@@ -124,6 +135,7 @@ export const es: Messages = {
         title: 'Estudio',
         legend: 'Leyenda',
         noActions: 'Sin acciones',
+        noRanges: 'Todavía no hay rangos para esta posición.',
         actionFrequency: '{action}: {frequency}%',
         total: 'Total: {total}%',
         errors: {
@@ -134,7 +146,6 @@ export const es: Messages = {
     },
     trainer: {
         title: 'Entrenador',
-        loadingPositions: 'Cargando posiciones...',
         startingSpot: 'Punto de partida',
         stages: {
             preflop: 'Preflop',

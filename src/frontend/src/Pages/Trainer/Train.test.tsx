@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { MENU, POSITIONS } from '@/Test/Fixtures';
-import { mockApi } from '@/Test/MockApi';
+import { mockApi, NEVER, offlineApi } from '@/Test/MockApi';
 import { renderWithProviders } from '@/Test/Render';
 import Train from './Train';
 
@@ -73,5 +73,30 @@ describe('Train page', () => {
         await user.click(screen.getByRole('button', { name: 'IGUALAR 3BB' }));
         expect(screen.getByText('Has igualado 3BB. Bote: 7.5BB')).toBeInTheDocument();
         expect(document.title).toBe('Entrenador | GTO-G');
+    });
+
+    it('shows the seats as skeletons while the positions load, with START disabled', () => {
+        mockApi({ '/api/positions': NEVER });
+        renderWithProviders(<Train />);
+
+        expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
+        expect(screen.queryByTestId('seat-0')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'START' })).toBeDisabled();
+    });
+
+    it('shows an error with Retry when the positions fail, and loads them again', async () => {
+        const user = userEvent.setup({ skipHover: true });
+        offlineApi();
+        renderWithProviders(<Train />);
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'The server did not answer. Check your connection and try again.',
+        );
+        expect(screen.getByRole('button', { name: 'START' })).toBeDisabled();
+
+        mockApi({ '/api/positions': POSITIONS });
+        await user.click(screen.getByRole('button', { name: 'Retry' }));
+        expect(await screen.findByText('UTG')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'START' })).toBeEnabled();
     });
 });

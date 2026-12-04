@@ -10,7 +10,7 @@ import TextField from '@/Components/Form/TextField';
 import type { LoginState } from '@/Components/RouteState';
 import { useAuth } from '@/Hooks/useAuth';
 import { useTranslation } from '@/Hooks/usePreferences';
-import AuthLayout from '@/Layouts/AuthLayout';
+import { AuthPage } from '@/Layouts/AuthLayout';
 
 const EMPTY: SignUpForm = { name: '', surname: '', email: '', password: '', repeatPassword: '' };
 
@@ -59,7 +59,7 @@ const SignUp = () => {
     };
 
     return (
-        <AuthLayout title={t('auth.signUp.title')}>
+        <AuthPage title={t('auth.signUp.title')}>
             <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
                 {unexpected && <FormMessage kind="error">{t('validation.unexpected')}</FormMessage>}
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -94,7 +94,7 @@ const SignUp = () => {
                     </Link>
                 </p>
             </form>
-        </AuthLayout>
+        </AuthPage>
     );
 };
 
