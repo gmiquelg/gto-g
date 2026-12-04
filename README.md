@@ -3,7 +3,8 @@
 GTO-G is a poker training web app. It has two parts:
 
 - **Trainer**: plays preflop hands against a simple villain.
-- **Study**: lets you view and edit preflop range charts, as a 13×13 hand grid per position and situation.
+- **Study**: a read-only browser of the preflop action tree: pick a format, walk the actions and see each spot's
+  strategy as a 13×13 hand grid.
 
 | Part     | Stack                                                  | Location        |
 |----------|--------------------------------------------------------|-----------------|
@@ -20,7 +21,7 @@ docker compose up --build -d     # db :3306, app :8080, frontend :8000 (all boun
 ```
 
 Open <http://localhost:8000> (set `FRONTEND_PORT` in `.env` if 8000 is taken). On first start Flyway creates the
-schema and fills a new database with the initial data. The menu, positions, formats and ranges then come from the
+schema and fills a new database with the initial data. The menu, positions, formats and spots then come from the
 database. Study reads the spots of each format. Every data change is a migration applied when the backend starts; there is nothing to import by hand.
 
 Seed data lives in `src/backend/src/main/resources/db/seed/` and is applied once to each database:
