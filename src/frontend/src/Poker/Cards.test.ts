@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fixedRandom } from '@/Test/MockApi';
-import { createDeck, shuffle } from './Cards';
+import { createDeck, handCombos, shuffle } from './Cards';
 
 describe('createDeck', () => {
     it('has 52 unique cards', () => {
@@ -28,6 +28,15 @@ describe('shuffle', () => {
     it('swaps from the end like Fisher–Yates', () => {
         // random() = 0 always picks index 0: [a,b,c] → i=2 swap(2,0) → [c,b,a] → i=1 swap(1,0) → [b,c,a]
         expect(shuffle(['a', 'b', 'c'], () => 0)).toEqual(['b', 'c', 'a']);
+    });
+
+    it('lists the card combinations of a hand', () => {
+        const names = (hand: string) => handCombos(hand).map((cards) => cards.map((c) => c.value + c.suit).join(''));
+        expect(names('AA')).toEqual(['AsAh', 'AsAd', 'AsAc', 'AhAd', 'AhAc', 'AdAc']);
+        expect(names('AKs')).toEqual(['AsKs', 'AhKh', 'AdKd', 'AcKc']);
+        expect(names('72o')).toHaveLength(12);
+        expect(names('72o')).not.toContain('7s2s');
+        expect(() => handCombos('ZZ')).toThrow(RangeError);
     });
 });
 

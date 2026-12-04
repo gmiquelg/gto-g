@@ -1,9 +1,7 @@
 import { getPositions, type Position } from '@/Api/PositionsApi';
 import { useRequest, type Request } from './useRequest';
 
-const POSITIONS_KEY = 'positions';
-
-/** Table positions in display order. */
-export function usePositions(): Request<Position[]> {
-    return useRequest(POSITIONS_KEY, (_key, signal) => getPositions(signal));
+/** Table positions in action order, for a 6-max table unless told otherwise; `null` loads nothing yet. */
+export function usePositions(tableSize: number | null = 6): Request<Position[]> {
+    return useRequest(tableSize, (size, signal) => getPositions(signal, size));
 }

@@ -28,3 +28,25 @@ export function shuffle<T>(items: readonly T[], random: RandomSource): T[] {
 export function rankIndex(rank: Rank): number {
     return RANKS.indexOf(rank);
 }
+
+/**
+ * Every card combination of a grid hand ("AA", "AKs", "AKo"): 6 for a pair, 4 suited, 12 offsuit, in suit order
+ * (spades, hearts, diamonds, clubs).
+ */
+export function handCombos(hand: string): [Card, Card][] {
+    const high = hand.charAt(0) as Rank;
+    const low = hand.charAt(1) as Rank;
+    if (!RANKS.includes(high) || !RANKS.includes(low)) throw new RangeError(`Unknown hand ${hand}`);
+    const combos: [Card, Card][] = [];
+    SUITS.forEach((first, i) =>
+        SUITS.forEach((second, j) => {
+            const keep = high === low ? i < j : hand.endsWith('s') ? i === j : i !== j;
+            if (keep)
+                combos.push([
+                    { value: high, suit: first },
+                    { value: low, suit: second },
+                ]);
+        }),
+    );
+    return combos;
+}

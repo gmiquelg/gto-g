@@ -1,104 +1,175 @@
-import type { ReactNode } from 'react';
-import type { Range } from '@/Api/StudyApi';
+import clsx from 'clsx';
+import { useState } from 'react';
+import type { Format, Spot } from '@/Api/FormatsApi';
+import type { Position } from '@/Api/PositionsApi';
 import LoadError from '@/Components/LoadError';
 import { LoadingArea, Skeleton } from '@/Components/Skeleton';
-import RangeGrid, { RangeGridSkeleton } from '@/Components/Study/RangeGrid';
-import SelectButton from '@/Components/Study/SelectButton';
+import { choiceColors, choiceLabel, formatNumber } from '@/Components/Study/Choices';
+import FormatPicker, { FormatPickerSkeleton } from '@/Components/Study/FormatPicker';
+import ActionLine, { ActionLineSkeleton } from '@/Components/Study/ActionLine';
+import SpotGrid, { SpotGridSkeleton } from '@/Components/Study/SpotGrid';
+import SpotPanel, { SpotPanelSkeleton } from '@/Components/Study/SpotPanel';
 import { useTranslation } from '@/Hooks/usePreferences';
-import { useRangeEditor } from '@/Hooks/useRangeEditor';
 import type { Request } from '@/Hooks/useRequest';
+import { useStudy } from '@/Hooks/useStudy';
 import { Page } from '@/Layouts/MainLayout';
+import { summarize } from '@/Poker/SpotSummary';
+import { defaultFormat } from './FormatChoice';
 
-const Divider = () => <div className="my-1 border-t border-line" />;
+const Divider = () => <div className="border-t border-line" />;
+const NOTICE_CLASS = 'flex flex-wrap items-center gap-3 text-sm text-fg-muted';
 
-/** Placeholders while the buttons load: the six positions, or the ranges of one. */
-const POSITION_SKELETONS = 6;
-const RANGE_SKELETONS = 1;
-
-function rangeLabel(range: Range): string {
-    return range.situationType === 'RFI' ? 'RFI' : `${range.description}`;
+interface SpotViewProps {
+    line: readonly Spot[];
+    format: Format;
+    positions: Request<Position[]>;
+    upcoming: Request<Readonly<Record<string, Spot | null>>>;
+    /** True while the next spot loads and this one is still shown. */
+    pending: boolean;
+    onGo: (path: string) => void;
 }
 
-interface ButtonRowProps<T> {
-    request: Request<T[]>;
-    skeletons: number;
-    /** Shown when the list loaded empty. */
-    empty?: string;
-    children: (items: T[]) => ReactNode;
-}
+/** The action cards, pot, grid and panel of a loaded spot (the last of `line`). */
+const SpotView = ({ line, format, positions, upcoming, pending, onGo }: SpotViewProps) => {
+    const spot = line.at(-1) as Spot;
+    const { t, language } = useTranslation();
+    // The tapped or focused hand stays selected; hovering shows another one until the pointer leaves the grid.
+    const [selected, setSelected] = useState<number | null>(null);
+    const [shown, setShown] = useState<number | null>(null);
+    const colors = choiceColors(spot.choices);
+    const choices = spot.choices.map((choice, index) => ({
+        label: choiceLabel(t, language, choice.kind, choice.sizeBb),
+        color: colors[index] ?? '',
+        childPath: choice.childPath,
+    }));
+    const bb = (value: number) => formatNumber(language, value);
 
-/** A row of selection buttons with its loading, error and empty states. */
-function ButtonRow<T>({ request, skeletons, empty, children }: ButtonRowProps<T>) {
-    if (request.status === 'error') return <LoadError error={request.error} onRetry={request.retry} />;
-    if (request.status === 'ready') {
-        if (request.data.length === 0 && empty) return <p className="py-2.5 text-sm text-fg-muted">{empty}</p>;
-        return <div className="flex flex-wrap gap-2">{children(request.data)}</div>;
-    }
     return (
-        <LoadingArea className="flex flex-wrap gap-2">
-            {Array.from({ length: skeletons }, (_, index) => (
-                <Skeleton key={index} className="h-10 w-14 rounded-lg" />
-            ))}
-        </LoadingArea>
+        // While the next spot loads this one stays; it fades a little only if the wait is noticeable.
+        <div
+            aria-busy={pending}
+            className={clsx('flex flex-col gap-4 transition-opacity', pending && 'opacity-60 delay-300')}
+        >
+            {positions.status === 'ready' && (
+                <ActionLine
+                    line={line}
+                    positions={positions.data.map((position) => position.name)}
+                    stackBb={format.stackBb}
+                    anteBb={format.anteBb}
+                    upcoming={upcoming}
+                    onGo={onGo}
+                />
+            )}
+            {positions.status === 'error' && <LoadError error={positions.error} onRetry={positions.retry} />}
+            {(positions.status === 'loading' || positions.status === 'idle') && <ActionLineSkeleton />}
+            <p className="text-sm text-fg-soft">
+                {t('study.pot', { pot: bb(spot.potBb) })} ·{' '}
+                {spot.toCallBb > 0
+                    ? t('study.toCall', { actor: spot.actor, amount: bb(spot.toCallBb) })
+                    : t('study.toAct', { actor: spot.actor })}
+            </p>
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+                <SpotGrid
+                    choices={choices}
+                    strategy={spot.strategy}
+                    selectedHand={selected}
+                    onHover={(handId) => setShown(handId ?? selected)}
+                    onSelect={(handId) => {
+                        setSelected(handId);
+                        setShown(handId);
+                    }}
+                />
+                <SpotPanel
+                    choices={choices}
+                    shares={summarize(spot.strategy, spot.choices.length)}
+                    strategy={spot.strategy}
+                    handId={shown}
+                />
+            </div>
+        </div>
     );
-}
+};
+
+const SpotSkeleton = () => (
+    <>
+        <ActionLineSkeleton />
+        <LoadingArea>
+            <Skeleton className="h-5 w-48 rounded-sm" />
+        </LoadingArea>
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+            <SpotGridSkeleton />
+            <SpotPanelSkeleton />
+        </div>
+    </>
+);
 
 const Study = () => {
-    const editor = useRangeEditor();
     const { t } = useTranslation();
-    const { rangeActions } = editor;
+    const study = useStudy();
+    const { formats, format, line } = study;
+    // The last spot shown stays on screen while the next one loads, so choosing an action never blanks the page.
+    const [lastLine, setLastLine] = useState<{ key: string; line: Spot[] } | null>(null);
+    const lineKey = `${format?.code} ${study.path}`;
+    if (line.status === 'ready' && lastLine?.key !== lineKey) setLastLine({ key: lineKey, line: line.data });
+    const previous = lastLine && format && lastLine.line.at(-1)?.format === format.code ? lastLine.line : null;
+    const shown = format ?? (formats.status === 'ready' ? defaultFormat(formats.data) : undefined);
+
+    const startOver = () => (shown ? study.selectFormat(shown) : undefined);
+    let spotArea;
+    if (study.unknownFormat || line.error?.kind === 'notFound') {
+        spotArea = (
+            <div className={NOTICE_CLASS}>
+                <span>{t('study.notFound')}</span>
+                <button
+                    type="button"
+                    onClick={startOver}
+                    className="rounded-lg border border-line px-3 py-1.5 font-medium text-fg transition-colors hover:border-brand hover:text-brand-fg"
+                >
+                    {t('study.backToStart')}
+                </button>
+            </div>
+        );
+    } else if (format && !format.available) {
+        spotArea = <p className={NOTICE_CLASS}>{t('study.comingSoon')}</p>;
+    } else if (line.status === 'error') {
+        spotArea = <LoadError error={line.error} onRetry={line.retry} />;
+    } else if ((line.status === 'ready' || previous) && format) {
+        const pending = line.status !== 'ready';
+        spotArea = (
+            <SpotView
+                line={line.status === 'ready' ? line.data : (previous ?? [])}
+                pending={pending}
+                format={format}
+                positions={study.positions}
+                upcoming={study.upcoming}
+                onGo={study.goTo}
+            />
+        );
+    } else {
+        spotArea = <SpotSkeleton />;
+    }
 
     return (
         <Page title={t('study.title')}>
-            <div className="flex flex-col gap-2">
-                <Divider />
-
-                <ButtonRow request={editor.positions} skeletons={POSITION_SKELETONS}>
-                    {(positions) =>
-                        positions.map((position) => (
-                            <SelectButton
-                                key={position.id}
-                                selected={editor.selectedPosition?.id === position.id}
-                                onClick={() => editor.selectPosition(position)}
-                            >
-                                {position.name}
-                            </SelectButton>
-                        ))
-                    }
-                </ButtonRow>
-
-                <Divider />
-
-                {editor.selectedPosition && (
-                    <>
-                        <ButtonRow request={editor.ranges} skeletons={RANGE_SKELETONS} empty={t('study.noRanges')}>
-                            {(ranges) =>
-                                ranges.map((range) => (
-                                    <SelectButton
-                                        key={range.id}
-                                        selected={editor.selectedRange?.id === range.id}
-                                        onClick={() => editor.selectRange(range)}
-                                    >
-                                        {rangeLabel(range)}
-                                    </SelectButton>
-                                ))
-                            }
-                        </ButtonRow>
-                        <Divider />
-                    </>
-                )}
-
-                {editor.selectedRange && (
-                    <div className="mt-2">
-                        {rangeActions.status === 'ready' && (
-                            <RangeGrid rangeActions={rangeActions.data} onSaveHand={editor.saveHand} />
+            <div className="flex flex-col gap-4">
+                {formats.status === 'error' && <LoadError error={formats.error} onRetry={formats.retry} />}
+                {formats.status === 'ready' && shown && (
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <FormatPicker formats={formats.data} current={shown} onSelect={study.selectFormat} />
+                        {shown.source === 'approximate' && (
+                            <p className="flex items-center gap-2 text-xs text-fg-muted">
+                                <span className="rounded-full border border-brand px-2 py-0.5 font-medium text-brand-fg">
+                                    {t('study.approximate')}
+                                </span>
+                                {t('study.approximateNote')}
+                            </p>
                         )}
-                        {rangeActions.status === 'error' && (
-                            <LoadError error={rangeActions.error} onRetry={rangeActions.retry} />
-                        )}
-                        {rangeActions.status === 'loading' && <RangeGridSkeleton />}
                     </div>
                 )}
+                {(formats.status === 'loading' || formats.status === 'idle') && <FormatPickerSkeleton />}
+
+                <Divider />
+                {spotArea}
             </div>
         </Page>
     );

@@ -44,13 +44,17 @@ function asApiError(error: unknown): ApiError {
 export function useRequest<K extends RequestKey, T>(
     key: K | null,
     load: (key: K, signal: AbortSignal) => Promise<T>,
+    /** Data already at hand for a key, if any: it is ready at once, without a request or a loading state. */
+    peek?: (key: K) => T | undefined,
 ): Request<T> {
     const [attempt, setAttempt] = useState(0);
     const [settled, setSettled] = useState<Settled<T> | null>(null);
     const run = useEffectEvent((current: K, signal: AbortSignal) => load(current, signal));
+    const known = key === null ? undefined : peek?.(key);
+    const isKnown = known !== undefined;
 
     useEffect(() => {
-        if (key === null) return;
+        if (key === null || isKnown) return;
         const controller = new AbortController();
         run(key, controller.signal).then(
             (data) => setSettled({ key, attempt, state: { status: 'ready', data, error: null } }),
@@ -60,7 +64,7 @@ export function useRequest<K extends RequestKey, T>(
             },
         );
         return () => controller.abort();
-    }, [key, attempt]);
+    }, [key, attempt, isKnown]);
 
     const retry = useCallback(() => setAttempt((current) => current + 1), []);
 
@@ -74,6 +78,7 @@ export function useRequest<K extends RequestKey, T>(
 
     // An outcome counts only for the current key and attempt; anything older means a new request is running.
     let state: RequestState<T> = IDLE;
-    if (key !== null) state = settled?.key === key && settled.attempt === attempt ? settled.state : LOADING;
+    if (key !== null && known !== undefined) state = { status: 'ready', data: known, error: null };
+    else if (key !== null) state = settled?.key === key && settled.attempt === attempt ? settled.state : LOADING;
     return { ...state, retry, update };
 }

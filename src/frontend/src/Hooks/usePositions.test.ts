@@ -13,6 +13,23 @@ describe('usePositions', () => {
         expect(result.current.status).toBe('ready');
     });
 
+    it('loads the positions of a 9-max table, and nothing without a table size', async () => {
+        const nine = ['UTG', 'UTG+1', 'UTG+2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB'].map((name, index) => ({
+            id: index + 10,
+            name,
+            order: index + 1,
+        }));
+        const fetchMock = mockApi({ '/api/positions?tableSize=9': nine });
+        const { result, rerender } = renderHook(({ size }: { size: number | null }) => usePositions(size), {
+            initialProps: { size: null as number | null },
+        });
+        expect(result.current.status).toBe('idle');
+        expect(fetchMock).not.toHaveBeenCalled();
+
+        rerender({ size: 9 });
+        await waitFor(() => expect(result.current.data).toEqual(nine));
+    });
+
     it('ends in the error state when the answer is not a list', async () => {
         mockApi({ '/api/positions': { status: 'not a list' } });
         const { result } = renderHook(() => usePositions());

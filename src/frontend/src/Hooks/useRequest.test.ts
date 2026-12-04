@@ -26,6 +26,14 @@ describe('useRequest', () => {
         expect(load).not.toHaveBeenCalled();
     });
 
+    it('is ready at once, without loading, when the data is already at hand', () => {
+        const load = vi.fn(() => Promise.resolve('loaded'));
+        const { result } = renderHook(() => useRequest('a', load, (key) => (key === 'a' ? 'cached' : undefined)));
+        expect(result.current.status).toBe('ready');
+        expect(result.current.data).toBe('cached');
+        expect(load).not.toHaveBeenCalled();
+    });
+
     it('goes from loading to ready', async () => {
         const { load, calls } = controlledLoad();
         const { result } = renderHook(() => useRequest('a', load));

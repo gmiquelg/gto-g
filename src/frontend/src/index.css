@@ -58,10 +58,15 @@
     --color-danger-fg: #ff4d4d;
     --color-success: #4ade80;
 
-    /* Range actions */
-    --color-action-raise: #ef4444;
-    --color-action-call: #facc15;
-    --color-action-fold: #4f4f4f;
+    /* Range actions: fold grey, check and call green, raises red getting darker with the size, all-in darkest.
+       Dark enough in both themes for the white hand names on top. */
+    --color-action-fold: #5a5a5a;
+    --color-action-check: #3d9a63;
+    --color-action-call: #1f7a3f;
+    --color-action-raise-1: #e04343;
+    --color-action-raise-2: #b52525;
+    --color-action-raise-3: #8c1717;
+    --color-action-allin: #5e0b0b;
 
     /* Card suits: background and icon */
     --color-suit-spade: #4f4f4f;
