@@ -32,3 +32,6 @@ target/
 # Local environment (env.example is the tracked template)
 .env
 *.env
+
+# Solver caches (recomputed on demand)
+/src/solver/data/cache/
