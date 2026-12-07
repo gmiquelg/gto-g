@@ -111,6 +111,10 @@ class SpotPersistenceTest {
                 .hasSize(169)
                 .allSatisfy(hand -> assertThat(hand).containsExactly(100, 0, 0));
         assertThat(spotService.findSpot(CASH, "").actions().get(1).childPath()).isEqualTo("LJ:R2.5");
+        // The approximate spots have no reach; a solved spot carries its own.
+        assertThat(spot.reach()).isNull();
+        jdbc.update("UPDATE spots SET reach = 0.000004 WHERE path = 'LJ:R2.5'");
+        assertThat(spotService.findSpot(CASH, "LJ:R2.5").reach()).isEqualTo(0.000004);
     }
 
     @Test

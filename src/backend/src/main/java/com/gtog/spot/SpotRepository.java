@@ -146,14 +146,13 @@ public class SpotRepository {
     }
 
     private StoredSpot spot(ResultSet rs) throws SQLException {
-        double reach = rs.getDouble("reach");
         return new StoredSpot(
                 rs.getLong("id"),
                 rs.getString("path"),
                 rs.getString("actor"),
                 rs.getBigDecimal("pot_bb"),
                 rs.getBigDecimal("to_call_bb"),
-                rs.wasNull() ? null : reach,
+                rs.getObject("reach", Double.class),
                 List.of(),
                 jsonMapper.readValue(rs.getString("strategy"), int[][].class));
     }

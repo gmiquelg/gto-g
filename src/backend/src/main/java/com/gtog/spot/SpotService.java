@@ -63,6 +63,7 @@ public class SpotService {
                 spot.actor(),
                 spot.potBb().doubleValue(),
                 spot.toCallBb().doubleValue(),
+                spot.reach(),
                 choices,
                 Arrays.stream(spot.strategy())
                         .map(hand -> Arrays.stream(hand)

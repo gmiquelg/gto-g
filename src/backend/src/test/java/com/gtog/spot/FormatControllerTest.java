@@ -30,6 +30,7 @@ class FormatControllerTest {
             "LJ",
             1.5,
             1,
+            1.0,
             List.of(
                     new SpotResponse.Choice(ActionKind.FOLD, null, "LJ:F"),
                     new SpotResponse.Choice(ActionKind.RAISE, 2.5, null)),
@@ -58,6 +59,7 @@ class FormatControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.actor").value("LJ"))
                 .andExpect(jsonPath("$.potBb").value(1.5))
+                .andExpect(jsonPath("$.reach").value(1.0))
                 .andExpect(jsonPath("$.actions[0].kind").value("fold"))
                 .andExpect(jsonPath("$.actions[0].childPath").value("LJ:F"))
                 .andExpect(jsonPath("$.actions[1].kind").value("raise"))
