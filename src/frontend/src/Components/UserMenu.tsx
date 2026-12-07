@@ -100,7 +100,7 @@ const UserMenu = () => {
                         setOpen(true);
                     }
                 }}
-                className="inline-flex min-h-11 items-center gap-2 rounded-[0.55rem] px-2.5 text-base font-medium text-fg transition-colors hover:bg-raised aria-expanded:bg-raised"
+                className="inline-flex min-h-10 items-center gap-2 rounded-[0.55rem] px-2.5 text-base font-medium text-fg transition-colors hover:bg-raised aria-expanded:bg-raised"
             >
                 <UserIcon aria-hidden className="size-[1em] fill-current" />
                 <span className="hidden sm:inline">

@@ -6,7 +6,7 @@ import { Page } from '@/Layouts/MainLayout';
 const Settings = () => {
     const { t } = useTranslation();
     return (
-        <Page title={t('settings.title')}>
+        <Page title={t('settings.title')} showTitle>
             <section className={`max-w-xl ${CARD_CLASS}`}>
                 <div>
                     <h2 className="text-xl font-medium text-fg-strong">{t('settings.appearance')}</h2>

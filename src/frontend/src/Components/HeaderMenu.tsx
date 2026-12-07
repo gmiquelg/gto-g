@@ -23,62 +23,71 @@ export const Logo = () => {
     );
 };
 
-/** The navigation row: the same height and width while loading, loaded, or failed. */
-const NAV_ROW_CLASS =
-    'mx-auto flex min-h-12 w-full max-w-[var(--content-max-width)] min-w-max items-center gap-1 px-[var(--page-gutter)] lg:justify-center';
+/** The menu area: the same height while loading, loaded, or failed, so the header never changes height. */
+const MENU_AREA_CLASS = 'flex h-full items-center gap-1';
 
 /** Placeholders for the menu items while they load. */
 const MENU_SKELETON_COUNT = 3;
 
-/** Top bar (logo and user menu) and, below it, the main navigation from the database. */
+/**
+ * The header of the pages behind the login, in one row: logo on the left, the main navigation from the database in
+ * the centre and the user menu on the right. Below `sm` the menu items show only their icon.
+ */
 const HeaderMenu = () => {
     const menu = useMainMenu();
     const { t } = useTranslation();
 
     return (
         <header className="sticky top-0 z-30 bg-panel shadow-header">
-            <div className="flex h-16 items-center justify-between gap-4 border-b border-line-header px-[var(--page-gutter)]">
-                <Logo />
-                <UserMenu />
+            <div className="grid h-12 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-line-header px-[var(--page-gutter)]">
+                <div className="justify-self-start">
+                    <Logo />
+                </div>
+                <nav className="h-full">
+                    {menu.status === 'ready' && (
+                        <ul className={MENU_AREA_CLASS}>
+                            {menu.data.map((item) => {
+                                const ItemIcon = menuIcon(item.icon ?? '');
+                                const name = menuName(t, item.name);
+                                return (
+                                    <li key={item.id}>
+                                        <NavLink
+                                            to={item.route}
+                                            end
+                                            aria-label={name}
+                                            title={name}
+                                            className={({ isActive }) =>
+                                                clsx(
+                                                    'inline-flex min-h-9 items-center gap-2 rounded-lg px-2.5 text-sm font-medium whitespace-nowrap transition-colors hover:bg-raised hover:text-brand-fg sm:px-3',
+                                                    isActive ? 'bg-raised text-brand-fg' : 'text-fg-soft',
+                                                )
+                                            }
+                                        >
+                                            <ItemIcon aria-hidden className="size-4 sm:size-[1em]" />
+                                            <span className="hidden sm:inline">{name}</span>
+                                        </NavLink>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
+                    {menu.status === 'error' && (
+                        <div className={MENU_AREA_CLASS}>
+                            <LoadError error={menu.error} onRetry={menu.retry} compact />
+                        </div>
+                    )}
+                    {(menu.status === 'loading' || menu.status === 'idle') && (
+                        <LoadingArea className={MENU_AREA_CLASS}>
+                            {Array.from({ length: MENU_SKELETON_COUNT }, (_, index) => (
+                                <Skeleton key={index} className="h-9 w-9 rounded-lg sm:w-20" />
+                            ))}
+                        </LoadingArea>
+                    )}
+                </nav>
+                <div className="justify-self-end">
+                    <UserMenu />
+                </div>
             </div>
-            <nav className="overflow-x-auto border-b border-line-header">
-                {menu.status === 'ready' && (
-                    <ul className={NAV_ROW_CLASS}>
-                        {menu.data.map((item) => {
-                            const ItemIcon = menuIcon(item.icon ?? '');
-                            return (
-                                <li key={item.id}>
-                                    <NavLink
-                                        to={item.route}
-                                        end
-                                        className={({ isActive }) =>
-                                            clsx(
-                                                'inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors hover:bg-raised hover:text-brand-fg',
-                                                isActive ? 'bg-raised text-brand-fg' : 'text-fg-soft',
-                                            )
-                                        }
-                                    >
-                                        <ItemIcon aria-hidden className="size-[1em]" />
-                                        {menuName(t, item.name)}
-                                    </NavLink>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                )}
-                {menu.status === 'error' && (
-                    <div className={NAV_ROW_CLASS}>
-                        <LoadError error={menu.error} onRetry={menu.retry} />
-                    </div>
-                )}
-                {(menu.status === 'loading' || menu.status === 'idle') && (
-                    <LoadingArea className={NAV_ROW_CLASS}>
-                        {Array.from({ length: MENU_SKELETON_COUNT }, (_, index) => (
-                            <Skeleton key={index} className="h-10 w-20 rounded-lg" />
-                        ))}
-                    </LoadingArea>
-                )}
-            </nav>
         </header>
     );
 };

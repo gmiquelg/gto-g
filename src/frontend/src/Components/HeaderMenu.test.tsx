@@ -19,6 +19,17 @@ describe('HeaderMenu', () => {
         expect(screen.getByRole('button', { name: 'Account menu of Miquel Gibert' })).toHaveTextContent('Miquel G');
     });
 
+    it('keeps each item named when narrow screens show only its icon', async () => {
+        mockApi({ '/api/menus/MMAIN': MENU });
+        renderWithProviders(<HeaderMenu />, { preferences: { language: 'es' } });
+
+        const navigation = screen.getByRole('navigation');
+        const trainer = await within(navigation).findByRole('link', { name: 'Entrenador' });
+        expect(trainer).toHaveAttribute('aria-label', 'Entrenador');
+        expect(trainer).toHaveAttribute('title', 'Entrenador');
+        expect(within(trainer).getByText('Entrenador')).toHaveClass('hidden', 'sm:inline');
+    });
+
     it('shows the menu in Spanish and keeps plain database names', async () => {
         mockApi({ '/api/menus/MMAIN': [...MENU, { id: 4, name: 'Ranges', route: '/ranges', icon: null, order: 4 }] });
         renderWithProviders(<HeaderMenu />, { preferences: { language: 'es' } });

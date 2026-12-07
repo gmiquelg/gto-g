@@ -5,13 +5,13 @@ import PageErrorBoundary from '@/Components/PageErrorBoundary';
 import { LoadingArea, Skeleton } from '@/Components/Skeleton';
 import { useDocumentTitle } from '@/Hooks/useDocumentTitle';
 
+/** The visible title of the second-level pages (Profile, Settings). */
 const TITLE_CLASS =
     'mb-6 text-[clamp(1.625rem,3.75vw,2rem)] leading-[1.2] font-normal tracking-[-0.035em] text-fg-strong';
 
-/** Shown while a page's code downloads: its title and a content block. */
+/** Shown while a page's code downloads: a content block. */
 const PageSkeleton = () => (
     <LoadingArea>
-        <Skeleton className="mb-6 h-[1.2em] w-48 rounded-lg text-[clamp(1.625rem,3.75vw,2rem)]" />
         <Skeleton className="h-48 w-full rounded-2xl" />
     </LoadingArea>
 );
@@ -39,12 +39,23 @@ const MainLayout = () => {
     );
 };
 
-/** A page inside `MainLayout`: its title, which is also the document title, and its content. */
-export const Page = ({ title, children }: { title: string; children: ReactNode }) => {
+interface PageProps {
+    title: string;
+    /** Show the title on screen: only for second-level pages, reached from the user menu, not the header menu. */
+    showTitle?: boolean;
+    children: ReactNode;
+}
+
+/**
+ * A page inside `MainLayout`: its title and its content. The title is the document title and a heading. Pages in the
+ * header menu keep it for screen readers only, since the menu already shows where the user is; second-level pages
+ * show it (`showTitle`).
+ */
+export const Page = ({ title, showTitle = false, children }: PageProps) => {
     useDocumentTitle(title);
     return (
         <>
-            <h1 className={TITLE_CLASS}>{title}</h1>
+            <h1 className={showTitle ? TITLE_CLASS : 'sr-only'}>{title}</h1>
             {children}
         </>
     );

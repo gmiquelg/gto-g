@@ -26,7 +26,7 @@ const AuthLayout = () => {
     return (
         <div className="flex min-h-screen w-full flex-col bg-page text-fg">
             <header className="sticky top-0 z-30 bg-panel shadow-header">
-                <div className="flex h-16 items-center justify-between gap-4 border-b border-line-header px-[var(--page-gutter)]">
+                <div className="flex h-12 items-center justify-between gap-4 border-b border-line-header px-[var(--page-gutter)]">
                     <Logo />
                     <PreferenceSwitches compact />
                 </div>

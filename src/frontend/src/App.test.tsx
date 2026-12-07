@@ -66,6 +66,17 @@ describe('access', () => {
         expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
         expect(screen.queryByRole('heading', { name: 'Log in' })).not.toBeInTheDocument();
     });
+
+    it('keeps the page title for screen readers only, and as the document title', async () => {
+        renderWithProviders(<AppRoutes />, { route: '/' });
+        expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toHaveClass('sr-only');
+        expect(document.title).toContain('Home');
+    });
+
+    it('shows the page title on the second-level pages', async () => {
+        renderWithProviders(<AppRoutes />, { route: '/settings' });
+        expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).not.toHaveClass('sr-only');
+    });
 });
 
 describe('signup', () => {

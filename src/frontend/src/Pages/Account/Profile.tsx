@@ -173,7 +173,7 @@ const PasswordChangeForm = () => {
 const Profile = () => {
     const { t } = useTranslation();
     return (
-        <Page title={t('profile.title')}>
+        <Page title={t('profile.title')} showTitle>
             <div className="grid items-start gap-6 lg:grid-cols-2">
                 <DetailsForm />
                 <PasswordChangeForm />
