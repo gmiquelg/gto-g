@@ -141,6 +141,10 @@ export const en = {
         },
         approximate: 'Approximate',
         approximateNote: "Starting charts, until the solver's ranges replace them.",
+        rare: 'Rarely reached',
+        rareNote: 'Played {share} % of the time: the solver barely trained this line, so its strategy is unreliable.',
+        rareNever:
+            'Never reached when everyone plays the solved ranges: the solver did not train this line, so its strategy is unreliable.',
         comingSoon: 'Coming soon: this format has no ranges yet.',
         notFound: 'This spot is not in the data.',
         backToStart: 'Back to the first spot',
@@ -159,6 +163,7 @@ export const en = {
             check: 'Check',
             call: 'Call {size}',
             callPlain: 'Call',
+            limp: 'Limp',
             raise: 'Raise {size}',
             allin: 'All-in {size}',
             allinPlain: 'All-in',

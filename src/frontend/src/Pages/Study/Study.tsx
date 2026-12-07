@@ -16,6 +16,11 @@ import { Page } from '@/Layouts/MainLayout';
 import { summarize } from '@/Poker/SpotSummary';
 import { defaultFormat } from './FormatChoice';
 
+/** Below this reach the solver barely trains a spot (the solver stores only these spots by default). */
+const RARE_REACH = 0.001;
+/** The stored reach has 6 decimals: below this the solve never gets to the spot. */
+const NEVER_REACH = 0.000001;
+
 const Divider = () => <div className="border-t border-line" />;
 const NOTICE_CLASS = 'flex flex-wrap items-center gap-3 text-sm text-fg-muted';
 
@@ -68,6 +73,16 @@ const SpotView = ({ line, format, positions, upcoming, pending, onGo }: SpotView
                     ? t('study.toCall', { actor: spot.actor, amount: bb(spot.toCallBb) })
                     : t('study.toAct', { actor: spot.actor })}
             </p>
+            {spot.reach !== null && spot.reach < RARE_REACH && (
+                <p className="flex items-center gap-2 text-xs text-fg-muted">
+                    <span className="shrink-0 rounded-full border border-brand px-2 py-0.5 font-medium text-brand-fg">
+                        {t('study.rare')}
+                    </span>
+                    {spot.reach < NEVER_REACH
+                        ? t('study.rareNever')
+                        : t('study.rareNote', { share: formatNumber(language, spot.reach * 100, 3) })}
+                </p>
+            )}
             <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
                 <SpotGrid
                     choices={choices}

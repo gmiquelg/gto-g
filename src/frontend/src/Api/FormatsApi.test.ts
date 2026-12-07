@@ -19,6 +19,19 @@ describe('FormatsApi', () => {
         });
     });
 
+    it("reads the spot's reach, and none when the data has none", async () => {
+        mockApi({ [spotUrl('')]: { ...spotBody(ROOT_SPOT), reach: null } });
+        await expect(getSpot('cash-6max-100bb', '')).resolves.toMatchObject({ reach: null });
+
+        const withoutReach: Record<string, unknown> = { ...spotBody(ROOT_SPOT) };
+        delete withoutReach.reach;
+        mockApi({ [spotUrl('')]: withoutReach });
+        await expect(getSpot('cash-6max-100bb', '')).resolves.toMatchObject({ reach: null });
+
+        mockApi({ [spotUrl('')]: { ...spotBody(ROOT_SPOT), reach: 'often' } });
+        await expect(getSpot('cash-6max-100bb', '')).rejects.toMatchObject({ kind: 'invalidData' });
+    });
+
     it('rejects a spot whose strategy does not match its choices', async () => {
         const body = spotBody({ ...ROOT_SPOT, strategy: ROOT_SPOT.strategy.slice(1) });
         mockApi({ [spotUrl('')]: body });

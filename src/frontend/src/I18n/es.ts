@@ -140,6 +140,11 @@ export const es: Messages = {
         },
         approximate: 'Aproximado',
         approximateNote: 'Tablas iniciales, hasta que las sustituyan los rangos del solver.',
+        rare: 'Poco frecuente',
+        rareNote:
+            'Se juega un {share} % de las veces: el solver apenas ha entrenado esta línea, así que su estrategia no es fiable.',
+        rareNever:
+            'Nunca se llega aquí si todos juegan los rangos resueltos: el solver no ha entrenado esta línea, así que su estrategia no es fiable.',
         comingSoon: 'Próximamente: este formato todavía no tiene rangos.',
         notFound: 'Esta situación no está en los datos.',
         backToStart: 'Volver a la primera situación',
@@ -158,6 +163,7 @@ export const es: Messages = {
             check: 'Pasar',
             call: 'Igualar {size}',
             callPlain: 'Igualar',
+            limp: 'Limp',
             raise: 'Subir {size}',
             allin: 'All-in {size}',
             allinPlain: 'All-in',

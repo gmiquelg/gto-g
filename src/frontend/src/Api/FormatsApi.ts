@@ -38,6 +38,8 @@ export interface Spot {
     actor: string;
     potBb: number;
     toCallBb: number;
+    /** How often the solve reaches the spot (0–1), or null when the data has none. */
+    reach: number | null;
     choices: SpotChoice[];
     /** 169 rows in hand-ID order, one percentage per choice. */
     strategy: number[][];
@@ -73,6 +75,7 @@ function parseSpot(body: unknown): Spot {
         !isString(body.actor) ||
         !isNumber(body.potBb) ||
         !isNumber(body.toCallBb) ||
+        !(body.reach === undefined || isNullable(isNumber)(body.reach)) ||
         !Array.isArray(body.actions) ||
         !body.actions.every(isChoice) ||
         !Array.isArray(body.strategy)
@@ -92,6 +95,7 @@ function parseSpot(body: unknown): Spot {
         actor: body.actor,
         potBb: body.potBb,
         toCallBb: body.toCallBb,
+        reach: body.reach ?? null,
         choices,
         strategy,
     };

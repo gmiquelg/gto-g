@@ -46,6 +46,7 @@ export const ROOT_SPOT: Spot = {
     actor: 'LJ',
     potBb: 1.5,
     toCallBb: 1,
+    reach: 1,
     choices: [
         { kind: 'fold', sizeBb: null, childPath: 'LJ:F' },
         { kind: 'raise', sizeBb: 2.5, childPath: 'LJ:R2.5' },
@@ -60,6 +61,7 @@ export const VS_OPEN_SPOT: Spot = {
     actor: 'HJ',
     potBb: 4,
     toCallBb: 2.5,
+    reach: 0.228,
     choices: [
         { kind: 'fold', sizeBb: null, childPath: null },
         { kind: 'call', sizeBb: 2.5, childPath: null },

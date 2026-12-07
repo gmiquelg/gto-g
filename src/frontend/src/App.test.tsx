@@ -198,7 +198,9 @@ describe('profile and settings', () => {
         const account = await auth.logIn(ANA.email, ANA.password);
         renderWithProviders(<AppRoutes />, { storage, authService: auth, user: account, route: '/profile' });
 
-        expect(await screen.findByText('Member since December 4, 2026')).toBeInTheDocument();
+        // The account was created just now: the date is today's.
+        const created = new Intl.DateTimeFormat('en', { dateStyle: 'long' }).format(new Date(account.createdAt));
+        expect(await screen.findByText(`Member since ${created}`)).toBeInTheDocument();
         expect(screen.getByLabelText('Email')).toHaveAttribute('readonly');
         expect(screen.getByLabelText('Email')).toHaveValue('ana@example.com');
 

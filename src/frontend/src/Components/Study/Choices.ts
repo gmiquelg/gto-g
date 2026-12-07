@@ -29,7 +29,10 @@ export function formatNumber(language: Language, value: number, digits = 2): str
     return new Intl.NumberFormat(language, { maximumFractionDigits: digits }).format(value);
 }
 
-/** "Fold", "Call 2.5", "Raise 7.5", "All-in 100": the total put in after the action. */
+/** Calling to a total of 1 BB preflop only happens when nobody has raised: a limp. */
+const LIMP_TOTAL_BB = 1;
+
+/** "Fold", "Call 2.5", "Limp", "Raise 7.5", "All-in 100": the total put in after the action. */
 export function choiceLabel(t: Translate, language: Language, kind: ActionKind, sizeBb: number | null): string {
     const size = sizeBb === null ? '' : formatNumber(language, sizeBb);
     switch (kind) {
@@ -38,6 +41,7 @@ export function choiceLabel(t: Translate, language: Language, kind: ActionKind, 
         case 'check':
             return t('study.choices.check');
         case 'call':
+            if (sizeBb === LIMP_TOTAL_BB) return t('study.choices.limp');
             return size ? t('study.choices.call', { size }) : t('study.choices.callPlain');
         case 'raise':
             return t('study.choices.raise', { size });

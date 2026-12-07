@@ -268,4 +268,33 @@ describe('Study page', () => {
         expect(await screen.findByRole('grid')).toBeInTheDocument();
         expect(search()).toBe('?format=cash-6max-100bb');
     });
+
+    it('flags a spot the solve rarely reaches', async () => {
+        const rare = 'LJ:R2.5 HJ:R7.5';
+        renderStudy(
+            { [spotUrl(rare)]: spotBody({ ...VS_OPEN_SPOT, path: rare, actor: 'CO', reach: 0.00042 }) },
+            `/study?format=cash-6max-100bb&path=${encodeURIComponent(rare)}`,
+        );
+        expect(await screen.findByText('Rarely reached')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                'Played 0.042 % of the time: the solver barely trained this line, so its strategy is unreliable.',
+            ),
+        ).toBeInTheDocument();
+    });
+
+    it('says when the solve never reaches a spot', async () => {
+        const never = 'LJ:R2.5 HJ:A';
+        renderStudy(
+            { [spotUrl(never)]: spotBody({ ...VS_OPEN_SPOT, path: never, actor: 'CO', reach: 0 }) },
+            `/study?format=cash-6max-100bb&path=${encodeURIComponent(never)}`,
+        );
+        expect(await screen.findByText(/^Never reached when everyone plays the solved ranges/)).toBeInTheDocument();
+    });
+
+    it('flags nothing on a spot the solve reaches often', async () => {
+        renderStudy();
+        expect(await screen.findByRole('grid')).toBeInTheDocument();
+        expect(screen.queryByText('Rarely reached')).not.toBeInTheDocument();
+    });
 });
