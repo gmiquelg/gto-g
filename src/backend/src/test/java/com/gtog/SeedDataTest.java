@@ -89,7 +89,8 @@ class SeedDataTest {
         Map<String, StoredSpot> firstIn = firstInSpots();
         // Hand IDs: 1 = AA, 169 = 32o. The first choice is fold, in tenths of a percent.
         assertThat(firstIn.get("LJ").strategy()[0][0]).isZero();
-        assertThat(firstIn.get("LJ").strategy()[168][0]).isEqualTo(1000);
+        // At least 99 % fold: the solve can leave a trace of noise on hands it never plays.
+        assertThat(firstIn.get("LJ").strategy()[168][0]).isGreaterThanOrEqualTo(990);
         assertThat(openShare(firstIn.get("LJ")))
                 .isLessThan(openShare(firstIn.get("HJ")))
                 .isLessThan(openShare(firstIn.get("CO")))
@@ -113,13 +114,18 @@ class SeedDataTest {
 
     @Test
     void cashStoresEveryLineOfTheTreeWithHowOftenItIsReached() {
-        // V3_40: the whole cash tree, so every choice in Study leads to a spot.
+        // V3_50: the whole cash tree (sizes and rake of the reference solutions, no all-in before the 4-bet), so every
+        // choice in Study leads to a spot.
         List<StoredSpot> spots = cashSpots();
-        assertThat(spots).hasSize(7772);
+        assertThat(spots).hasSize(6468);
         assertThat(spots).allSatisfy(spot -> assertThat(spot.reach()).isNotNull());
         assertThat(spots.getFirst().reach()).isEqualTo(1.0);
-        // Only 103 are played at least 0.1 % of the time; the rest are the rare lines Study flags.
-        assertThat(spots).filteredOn(spot -> spot.reach() >= 0.001).hasSize(103);
+        // Only 83 are played at least 0.1 % of the time; the rest are the rare lines Study flags.
+        assertThat(spots).filteredOn(spot -> spot.reach() >= 0.001).hasSize(83);
+        // The opens offer no all-in; facing a 4-bet it is the only raise.
+        assertThat(spots.getFirst().actions())
+                .extracting(StoredAction::kind)
+                .containsExactly(ActionKind.FOLD, ActionKind.RAISE);
     }
 
     @Test
