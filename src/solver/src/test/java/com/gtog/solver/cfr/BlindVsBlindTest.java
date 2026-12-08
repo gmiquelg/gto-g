@@ -57,10 +57,12 @@ class BlindVsBlindTest {
 
     @Test
     void theTreeHasTheConfirmedSizes() {
-        assertThat(spot("").actions())
-                .containsExactly(Action.fold(), Action.call(1), Action.raise(3), Action.allIn(100));
-        assertThat(spot(" SB:C").actions()).containsExactly(Action.check(), Action.raise(4), Action.allIn(100));
-        assertThat(spot(" SB:R3 BB:R10").actions()).contains(Action.raise(25));
+        // No all-in before the 4-bet in cash.
+        assertThat(spot("").actions()).containsExactly(Action.fold(), Action.call(1), Action.raise(3.5));
+        assertThat(spot(" SB:C").actions()).containsExactly(Action.check(), Action.raise(4));
+        assertThat(spot(" SB:R3.5 BB:R10.5").actions())
+                .containsExactly(Action.fold(), Action.call(10.5), Action.raise(28));
+        assertThat(spot(" SB:R3.5 BB:R10.5 SB:R28").actions()).contains(Action.allIn(100));
     }
 
     @Test
@@ -68,10 +70,10 @@ class BlindVsBlindTest {
         Decision first = spot("");
         assertThat(frequency(first, "AA", Action.fold())).isLessThan(0.01);
         assertThat(frequency(first, "KK", Action.fold())).isLessThan(0.01);
-        assertThat(frequency(first, "72o", Action.allIn(100))).isLessThan(0.01);
-        Decision facingRaise = spot(" SB:R3");
+        assertThat(frequency(first, "72o", Action.raise(3.5))).isLessThan(0.01);
+        Decision facingRaise = spot(" SB:R3.5");
         assertThat(frequency(facingRaise, "AA", Action.fold())).isLessThan(0.01);
-        // The BB closes the action getting a good price: it defends most hands against a 3 BB raise.
+        // The BB closes the action getting a good price: it defends most hands against a 3.5 BB raise.
         double defend = 0;
         for (HandClass hand : HandClass.all()) {
             defend += hand.comboCount() * (1 - frequency(facingRaise, hand.name(), Action.fold()));

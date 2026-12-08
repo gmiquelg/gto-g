@@ -83,8 +83,9 @@ public record StandardMenu(SizeProfile sizes, int maxPlayers, int multiwayRaises
             if (raiser == smallBlind && seat == bigBlind) {
                 return SizeProfile.round(sizes.bigBlindVsSmallBlind() * bet);
             }
-            double ratio =
-                    state.inPositionOn(seat, raiser) ? sizes.threeBetInPosition() : sizes.threeBetOutOfPosition();
+            double ratio = state.inPositionOn(seat, raiser)
+                    ? sizes.threeBetInPosition()
+                    : seat == bigBlind ? sizes.threeBetBigBlind() : sizes.threeBetOutOfPosition();
             if (ratio == 0) {
                 return 0;
             }
@@ -112,7 +113,22 @@ public record StandardMenu(SizeProfile sizes, int maxPlayers, int multiwayRaises
         }
     }
 
-    private static void addAllIn(List<Action> actions, TableState state) {
+    /**
+     * Whether a player can go all-in instead of opening, 3-betting, squeezing or 4-betting. Not in cash (decided by
+     * Miquel on 2026-12-08): the reference solutions never use those 100 BB all-ins, and with them the solver jammed
+     * where they call or 4-bet, which spoiled every line after a 3-bet. The all-in stays when no raise is offered, and
+     * from the 4-bet on.
+     */
+    public boolean earlyAllIns() {
+        return sizes != SizeProfile.CASH_100;
+    }
+
+    private void addAllIn(List<Action> actions, TableState state) {
+        if (!earlyAllIns()
+                && state.raises() < 3
+                && actions.stream().anyMatch(action -> action.kind() == Action.Kind.RAISE)) {
+            return;
+        }
         if (state.allInTotal() > state.currentBet()) {
             actions.add(Action.allIn(state.allInTotal()));
         }

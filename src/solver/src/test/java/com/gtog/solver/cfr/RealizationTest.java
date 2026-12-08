@@ -121,4 +121,42 @@ class RealizationTest {
         assertThat(shallow).isLessThan(allIn);
         assertThat(allIn).isCloseTo(0.5, within(1e-12));
     }
+
+    @Test
+    void versionSixSharesTheChipsOutExactlyAndLetsStrongHandsWinMoreThanThePot() {
+        Realization v6 = Realization.v6();
+        for (String[] matchup : new String[][] {{"AA", "KK"}, {"ATo", "AKo"}, {"65s", "AKo"}, {"22", "Q4o"}}) {
+            HandClass hero = hand(matchup[0]);
+            HandClass villain = hand(matchup[1]);
+            for (double spr : new double[] {0, 1.5, 4, 10, 18, 40}) {
+                for (double equity : new double[] {0.2, 0.5, 0.82}) {
+                    assertThat(v6.share(equity, hero, villain, true, spr)
+                                    + v6.share(1 - equity, villain, hero, false, spr))
+                            .as("%s against %s, SPR %s", hero, villain, spr)
+                            .isCloseTo(1, within(1e-12));
+                }
+            }
+        }
+        // Deep, AA (82 % against KK) wins more than the pot after the flop, and a dominated hand keeps less than its
+        // equity; all-in, the share is the raw equity.
+        assertThat(v6.share(0.82, hand("AA"), hand("KK"), false, 18)).isGreaterThan(1.1);
+        assertThat(v6.share(0.27, hand("ATo"), hand("AKo"), false, 18)).isLessThan(0.25);
+        assertThat(v6.share(0.82, hand("AA"), hand("KK"), false, 0)).isCloseTo(0.82, within(1e-12));
+        // The share rises with equity.
+        double previous = Double.NEGATIVE_INFINITY;
+        for (int step = 0; step <= 100; step++) {
+            double share = v6.share(step / 100.0, hand("KQo"), hand("76s"), false, 10);
+            assertThat(share).isGreaterThanOrEqualTo(previous);
+            previous = share;
+        }
+    }
+
+    @Test
+    void headsUpFlopsTellDeepStackToPotRatiosApartButThreeWayOnesDoNot() {
+        assertThat(Realization.roundedHeadsUpStackToPot(17.8)).isEqualTo(18);
+        assertThat(Realization.roundedHeadsUpStackToPot(40)).isEqualTo(18);
+        assertThat(Realization.roundedHeadsUpStackToPot(9.2)).isEqualTo(9);
+        assertThat(Realization.roundedHeadsUpStackToPot(2)).isEqualTo(Realization.roundedStackToPot(2));
+        assertThat(Realization.roundedStackToPot(17.8)).isEqualTo(6);
+    }
 }

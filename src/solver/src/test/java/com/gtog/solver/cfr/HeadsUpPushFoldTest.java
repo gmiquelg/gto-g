@@ -57,6 +57,18 @@ class HeadsUpPushFoldTest {
     }
 
     @Test
+    void offPathTrainingKeepsTheEquilibrium() throws IOException {
+        // The imagined passes only update the spots behind rare actions; the values above stay exact, so a game with
+        // a known equilibrium still reaches it.
+        EquityTable table = EquityTable.load(Path.of(System.getProperty("gtog.solver.data", "data"), "hu-equity.csv"));
+        GameTree tree = GameTree.build(TableState.start(List.of("SB", "BB"), 10, 0), new PushFoldMenu(false, 2));
+        Solver trained = new Solver(tree, new TerminalValues(table, Realization.v1(), null), 0, 0.01);
+        assertThat(trained.solve(0.01, 2000, 100, check -> {}).nashConv()).isLessThan(0.01);
+        assertThat(share(tree.decisions().get(0), 1)).isCloseTo(0.58, within(0.03));
+        assertThat(share(tree.decisions().get(1), 1)).isCloseTo(0.37, within(0.03));
+    }
+
+    @Test
     void matchesThePublishedRanges() {
         Decision smallBlind = solver.tree().decisions().get(0);
         Decision bigBlind = solver.tree().decisions().get(1);

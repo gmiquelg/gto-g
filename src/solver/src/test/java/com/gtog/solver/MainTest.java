@@ -10,7 +10,7 @@ class MainTest {
 
     @Test
     void cashKeepsVersionThreeAndTournamentsUseVersionFive() {
-        assertThat(Main.realizationOf(Format.byCode("cash-6max-100bb"))).isEqualTo(Realization.v3());
+        assertThat(Main.realizationOf(Format.byCode("cash-6max-100bb"))).isEqualTo(Realization.v7());
         assertThat(Main.realizationOf(Format.byCode("mtt-6max-100bb"))).isEqualTo(Realization.v5());
         assertThat(Main.realizationOf(Format.byCode("mtt-9max-15bb"))).isEqualTo(Realization.v5());
     }

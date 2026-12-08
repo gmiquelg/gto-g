@@ -79,6 +79,9 @@ public final class GameTree {
         private final String path;
         private final double pot;
         private final double toCall;
+        /** What the seat to act has put in so far, its ante included (the BB's ante, dead money). */
+        private final double ownPutIn;
+
         private final List<Action> actions;
         private final Node[] children;
         /** Per hand and action, at {@code hand * actions + action}. */
@@ -86,12 +89,19 @@ public final class GameTree {
 
         final double[] strategySum;
 
+        /**
+         * Below this strategy sum a hand's average is stale (set by the solver; 0 after loading a saved solve): the
+         * hand almost never reaches the spot, so its average still holds the play of the first iterations.
+         */
+        private double staleBelow;
+
         Decision(int id, TableState state, List<Action> actions) {
             this.id = id;
             this.seat = state.actor();
             this.path = state.path();
             this.pot = state.pot();
             this.toCall = state.toCall();
+            this.ownPutIn = state.putIn(seat) + (seat == state.players() - 1 ? state.ante() : 0);
             this.actions = List.copyOf(actions);
             this.children = new Node[actions.size()];
             this.regret = new double[HandClass.COUNT * actions.size()];
@@ -118,6 +128,11 @@ public final class GameTree {
             return toCall;
         }
 
+        /** What the seat to act has put in so far, its ante included. */
+        public double ownPutIn() {
+            return ownPutIn;
+        }
+
         public List<Action> actions() {
             return actions;
         }
@@ -134,7 +149,17 @@ public final class GameTree {
             return strategySum;
         }
 
-        /** The average strategy (what the solver outputs): per hand and action, summing to 1 per hand. */
+        /** Set by the solver: see {@link #averageStrategy}. */
+        public void staleBelow(double sum) {
+            this.staleBelow = sum;
+        }
+
+        /**
+         * The average strategy (what the solver outputs): per hand and action, summing to 1 per hand. A hand whose
+         * strategy sum is below {@link #staleBelow} gets its current strategy instead (regret matching, or its best
+         * action when no regret is positive): it reaches the spot so rarely that its average is still the play of the
+         * first iterations, which made the lines a player never takes look worse than they are.
+         */
         public double[] averageStrategy() {
             int count = actions.size();
             double[] average = new double[strategySum.length];
@@ -143,12 +168,30 @@ public final class GameTree {
                 for (int action = 0; action < count; action++) {
                     total += strategySum[hand * count + action];
                 }
+                if (total < staleBelow) {
+                    current(hand, average);
+                    continue;
+                }
                 for (int action = 0; action < count; action++) {
                     average[hand * count + action] =
                             total > 0 ? strategySum[hand * count + action] / total : 1.0 / count;
                 }
             }
             return average;
+        }
+
+        private void current(int hand, double[] into) {
+            int count = actions.size();
+            double positive = 0;
+            int best = 0;
+            for (int action = 0; action < count; action++) {
+                positive += Math.max(0, regret[hand * count + action]);
+                if (regret[hand * count + action] > regret[hand * count + best]) best = action;
+            }
+            for (int action = 0; action < count; action++) {
+                into[hand * count + action] =
+                        positive > 0 ? Math.max(0, regret[hand * count + action]) / positive : action == best ? 1 : 0;
+            }
         }
 
         @Override
@@ -177,6 +220,8 @@ public final class GameTree {
         private final int inPositionSeat;
         /** Each seat's place in the post-flop order among the active seats (0 acts first), or -1 when folded. */
         private final int[] postflopRank;
+        /** The seat that made the last raise, the preflop aggressor; -1 when nobody raised. */
+        private final int aggressor;
 
         private Terminal(
                 Kind kind,
@@ -186,7 +231,8 @@ public final class GameTree {
                 String path,
                 double effectiveBehind,
                 int inPositionSeat,
-                int[] postflopRank) {
+                int[] postflopRank,
+                int aggressor) {
             this.kind = kind;
             this.putIn = putIn;
             this.active = active;
@@ -195,6 +241,7 @@ public final class GameTree {
             this.effectiveBehind = effectiveBehind;
             this.inPositionSeat = inPositionSeat;
             this.postflopRank = postflopRank;
+            this.aggressor = aggressor;
         }
 
         static Terminal of(TableState state) {
@@ -223,7 +270,8 @@ public final class GameTree {
                 }
             }
             Kind kind = state.inHand() == 1 ? Kind.FOLDED_TO_WINNER : state.anyAllIn() ? Kind.SHOWDOWN : Kind.FLOP;
-            return new Terminal(kind, putIn, active, state.ante(), state.path(), behind, inPosition, rank);
+            return new Terminal(
+                    kind, putIn, active, state.ante(), state.path(), behind, inPosition, rank, state.lastRaiser());
         }
 
         public Kind kind() {
@@ -297,6 +345,11 @@ public final class GameTree {
                 previous = level;
             }
             return pots;
+        }
+
+        /** The seat that made the last raise preflop; -1 when nobody raised. */
+        public int aggressor() {
+            return aggressor;
         }
 
         /** In position after the flop: the active seat that acts last (blinds act first; heads-up the SB is last). */

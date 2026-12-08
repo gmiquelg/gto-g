@@ -27,6 +27,11 @@ import com.gtog.solver.card.HandClass;
  *       version 4's knee put almost every hand below it: AA with 64 % three-way equity took about 92 % of the pot. Flat
  *       calls that kept a third player in were worth more than 3-bets, the players behind an early open never
  *       3-bet it in position, and the opens stayed wide.
+ *   <li><b>Version 6</b> (cash, after version 5): heads-up flops shared out by a curve fitted on the call values of
+ *       a full postflop solver ({@link FittedFlop}), which lets strong hands win more than the pot and dominated
+ *       hands lose more than they put in; three-way flops keep version 3.
+ *   <li><b>Version 7</b> (cash, after version 6): version 6 refitted with a real rake taken out, plus the preflop
+ *       aggressor's initiative ({@link FittedFlop}).
  *   <li><b>Three players</b> (phase 4): the same factors, the middle player in the post-flop order getting the average
  *       of the in-position and out-of-position ones; each share is equity × factor over the sum of the three.
  * </ul>
@@ -81,6 +86,28 @@ public record Realization(
      * Version 5: version 4 with the knee scaled to the number of players in the pot (constants below). The same
      * system properties as version 4 override them for calibration runs only.
      */
+    /** Version 6: {@link FittedFlop} heads-up, version 3's factors and sharpness three-way. */
+    public static Realization v6() {
+        return new Realization(6, 1 + V3_POSITION_GAP, 1 - V3_POSITION_GAP, V3_SHARPNESS);
+    }
+
+    /** Version 7: version 6 refitted with a real rake, and the preflop aggressor's initiative. */
+    public static Realization v7() {
+        return new Realization(7, 1 + V3_POSITION_GAP, 1 - V3_POSITION_GAP, V3_SHARPNESS);
+    }
+
+    private FittedFlop fitted() {
+        return version == 7 ? FittedFlop.V7 : FittedFlop.V6;
+    }
+
+    /**
+     * The share of a heads-up flop pot that the preflop aggressor takes from the caller (versions 7 on; 0 before, and
+     * when nobody raised).
+     */
+    public double initiative(double stackToPot) {
+        return version >= 6 ? fitted().initiative(stackToPot) : 0;
+    }
+
     public static Realization v5() {
         double gap = property("gtog.positionGap", V5_POSITION_GAP);
         return new Realization(
@@ -171,6 +198,9 @@ public record Realization(
 
     /** The share of the pot won by {@code hero} against {@code villain} with raw equity {@code equity}. */
     public double share(double equity, HandClass hero, HandClass villain, boolean inPositionHero, double stackToPot) {
+        if (version >= 6) {
+            return fitted().share(equity, hero, villain, inPositionHero, stackToPot);
+        }
         int heroRank = inPositionHero ? 1 : 0;
         double heroPart = strength(equity, stackToPot) * flopFactor(hero, heroRank, 2, stackToPot);
         double villainPart = strength(1 - equity, stackToPot) * flopFactor(villain, 1 - heroRank, 2, stackToPot);
@@ -192,6 +222,18 @@ public record Realization(
         }
         double weight = Math.min(1, Math.max(0, stackToPot / FULL_EFFECT_STACK_TO_POT));
         return fade(position * playability(hand), weight);
+    }
+
+    /**
+     * {@link #roundedStackToPot}, but above 6 rounded to 0.5 up to {@link FittedFlop#SPR_HIGH} instead of 6: for the
+     * heads-up flops, which version 6 tells apart up there (the other versions see 6 and above alike). Three-way flops
+     * keep the coarser rounding: each of their tables takes about 19 MB.
+     */
+    public static double roundedHeadsUpStackToPot(double stackToPot) {
+        if (stackToPot > FULL_EFFECT_STACK_TO_POT) {
+            return Math.min(FittedFlop.SPR_HIGH, Math.round(stackToPot * 2) / 2.0);
+        }
+        return roundedStackToPot(stackToPot);
     }
 
     /** The fade weight of a stack-to-pot ratio, rounded to 0.05 so that flops share their tables. */

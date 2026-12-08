@@ -50,56 +50,57 @@ class StandardMenuTest {
     @Test
     void cashOpensAndBlindSizes() {
         String cash = "cash-6max-100bb";
-        assertThat(firstIn(cash, "LJ")).containsExactly(Action.fold(), Action.raise(2.5), Action.allIn(100));
-        assertThat(firstIn(cash, "SB"))
-                .containsExactly(Action.fold(), Action.call(1), Action.raise(3), Action.allIn(100));
-        assertThat(menu(cash, "SB:C")).containsExactly(Action.check(), Action.raise(4), Action.allIn(100));
-        assertThat(menu(cash, "SB:C BB:R4"))
-                .containsExactly(Action.fold(), Action.call(4), Action.raise(12), Action.allIn(100));
-        // The BB is in position against the SB's 3-bet: 2.2 × 12 = 26.4, rounded to 26.5.
-        assertThat(menu(cash, "SB:C BB:R4 SB:R12"))
-                .containsExactly(Action.fold(), Action.call(12), Action.raise(26.5), Action.allIn(100));
-        assertThat(menu(cash, "SB:R3"))
-                .containsExactly(Action.fold(), Action.call(3), Action.raise(10), Action.allIn(100));
-        // The SB is out of position against the BB's 3-bet: 2.5 × 10.
-        assertThat(menu(cash, "SB:R3 BB:R10"))
-                .containsExactly(Action.fold(), Action.call(10), Action.raise(25), Action.allIn(100));
-        assertThat(menu(cash, "SB:R3 BB:R10 SB:R25"))
-                .containsExactly(Action.fold(), Action.call(25), Action.allIn(100));
-        assertThat(menu(cash, "SB:R3 BB:R10 SB:R25 BB:A")).containsExactly(Action.fold(), Action.call(100));
+        // No all-in before the 4-bet in cash (decided on 2026-12-08); facing a 4-bet it is the only raise.
+        assertThat(firstIn(cash, "LJ")).containsExactly(Action.fold(), Action.raise(2.5));
+        assertThat(firstIn(cash, "SB")).containsExactly(Action.fold(), Action.call(1), Action.raise(3.5));
+        assertThat(menu(cash, "SB:C")).containsExactly(Action.check(), Action.raise(4));
+        assertThat(menu(cash, "SB:C BB:R4")).containsExactly(Action.fold(), Action.call(4), Action.raise(12));
+        // The BB is in position against the SB's 3-bet: 28.5 / 13.5 × 12 = 25.3, rounded to 25.5.
+        assertThat(menu(cash, "SB:C BB:R4 SB:R12")).containsExactly(Action.fold(), Action.call(12), Action.raise(25.5));
+        assertThat(menu(cash, "SB:R3.5")).containsExactly(Action.fold(), Action.call(3.5), Action.raise(10.5));
+        // The SB is out of position against the BB's 3-bet: 2.6875 × 10.5 = 28.2, rounded to 28.
+        assertThat(menu(cash, "SB:R3.5 BB:R10.5")).containsExactly(Action.fold(), Action.call(10.5), Action.raise(28));
+        assertThat(menu(cash, "SB:R3.5 BB:R10.5 SB:R28"))
+                .containsExactly(Action.fold(), Action.call(28), Action.allIn(100));
+        assertThat(menu(cash, "SB:R3.5 BB:R10.5 SB:R28 BB:A")).containsExactly(Action.fold(), Action.call(100));
     }
 
     @Test
     void cashThreeBetsSqueezesAndFourBets() {
         String cash = "cash-6max-100bb";
-        assertThat(menu(cash, "LJ:R2.5 HJ:F CO:F"))
-                .containsExactly(Action.fold(), Action.call(2.5), Action.raise(7.5), Action.allIn(100));
+        // The reference sizes: 8 in position, 11 from the SB, 13.5 from the BB.
+        assertThat(menu(cash, "LJ:R2.5 HJ:F CO:F")).containsExactly(Action.fold(), Action.call(2.5), Action.raise(8));
+        assertThat(menu(cash, "LJ:R2.5 HJ:F CO:F BTN:F"))
+                .containsExactly(Action.fold(), Action.call(2.5), Action.raise(11));
         assertThat(menu(cash, "LJ:R2.5 HJ:F CO:F BTN:F SB:F"))
-                .containsExactly(Action.fold(), Action.call(2.5), Action.raise(11), Action.allIn(100));
-        // Squeeze over an open and one caller: 7.5 + 2.5 in position, 11 + 2.5 from the blinds.
-        assertThat(menu(cash, "LJ:R2.5 HJ:C")).contains(Action.raise(10));
-        assertThat(menu(cash, "LJ:R2.5 HJ:C CO:F BTN:F SB:F")).contains(Action.raise(13.5));
-        // The opener out of position against an in-position 3-bet: 2.5 × 7.5 = 18.75, rounded to 19.
-        assertThat(menu(cash, "LJ:R2.5 HJ:F CO:F BTN:R7.5 SB:F BB:F")).contains(Action.raise(19));
-        // The opener in position against a blind's 3-bet: 2.2 × 11 = 24.2, rounded to 24.
-        assertThat(menu(cash, "LJ:R2.5 HJ:F CO:F BTN:F SB:F BB:R11")).contains(Action.raise(24));
-        // Cold 4-bet: 2.3 × 7.5 = 17.25, rounded to 17.5.
-        assertThat(menu(cash, "LJ:R2.5 HJ:R7.5")).contains(Action.raise(17.5));
+                .containsExactly(Action.fold(), Action.call(2.5), Action.raise(13.5));
+        // Squeeze over an open and one caller: 8 + 2.5 in position, 13.5 + 2.5 from the BB.
+        assertThat(menu(cash, "LJ:R2.5 HJ:C")).contains(Action.raise(10.5));
+        assertThat(menu(cash, "LJ:R2.5 HJ:C CO:F BTN:F SB:F")).contains(Action.raise(16));
+        // The opener out of position against an in-position 3-bet: 21.5 against 8, as in the reference.
+        assertThat(menu(cash, "LJ:F HJ:F CO:R2.5 BTN:R8 SB:F BB:F")).contains(Action.raise(21.5));
+        // The opener in position against the BB's 3-bet: 28.5 against 13.5, as in the reference.
+        assertThat(menu(cash, "LJ:F HJ:F CO:F BTN:R2.5 SB:F BB:R13.5")).contains(Action.raise(28.5));
+        // Cold 4-bet: 2.3 × 8 = 18.4, rounded to 18.5.
+        assertThat(menu(cash, "LJ:R2.5 HJ:R8")).contains(Action.raise(18.5));
     }
 
     @Test
     void threePlayersInMeansNoMoreCalls() {
         String cash = "cash-6max-100bb";
-        assertThat(menu(cash, "LJ:R2.5 HJ:C CO:C"))
-                .containsExactly(Action.fold(), Action.raise(12.5), Action.allIn(100));
+        assertThat(menu(cash, "LJ:R2.5 HJ:C CO:C")).containsExactly(Action.fold(), Action.raise(13));
+        // Tournaments keep the early all-in.
+        assertThat(StandardMenu.of(Format.byCode("mtt-6max-100bb")).earlyAllIns())
+                .isTrue();
+        assertThat(StandardMenu.of(Format.byCode(cash)).earlyAllIns()).isFalse();
         // A 4th player's squeeze starts the count again: two of the three can call it, the third cannot.
-        String squeezed = "LJ:R2.5 HJ:C CO:C BTN:R12.5 SB:F BB:F";
-        assertThat(menu(cash, squeezed)).contains(Action.call(12.5));
-        assertThat(menu(cash, squeezed + " LJ:C")).contains(Action.call(12.5));
-        assertThat(menu(cash, squeezed + " LJ:C HJ:C")).doesNotContain(Action.call(12.5));
+        String squeezed = "LJ:R2.5 HJ:C CO:C BTN:R13 SB:F BB:F";
+        assertThat(menu(cash, squeezed)).contains(Action.call(13));
+        assertThat(menu(cash, squeezed + " LJ:C")).contains(Action.call(13));
+        assertThat(menu(cash, squeezed + " LJ:C HJ:C")).doesNotContain(Action.call(13));
         // From the 4-bet on, pots are heads-up: once one player has called the 4-bet, the 3-bettor cannot.
-        String fourBet = "LJ:R2.5 HJ:C CO:R10 BTN:F SB:F BB:F LJ:R25";
-        assertThat(menu(cash, fourBet)).contains(Action.call(25));
+        String fourBet = "LJ:R2.5 HJ:C CO:R10.5 BTN:F SB:F BB:F LJ:R28";
+        assertThat(menu(cash, fourBet)).contains(Action.call(28));
         assertThat(menu(cash, fourBet + " HJ:C")).containsExactly(Action.fold(), Action.allIn(100));
     }
 

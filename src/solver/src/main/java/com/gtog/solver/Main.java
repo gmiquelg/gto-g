@@ -14,6 +14,7 @@ import com.gtog.solver.game.ColdCalls;
 import com.gtog.solver.game.Format;
 import com.gtog.solver.game.GameTree;
 import com.gtog.solver.game.PushFoldMenu;
+import com.gtog.solver.game.Rake;
 import com.gtog.solver.game.SizeProfile;
 import com.gtog.solver.game.StandardMenu;
 import com.gtog.solver.game.TableState;
@@ -43,7 +44,9 @@ public final class Main {
     /** Full trees: the acceptance target (solver task, "Acceptance criteria"); more than 2 players have no guarantee. */
     private static final double FULL_TARGET_BB_PER_100 = 0.5;
 
-    private static final int FULL_MAX_ITERATIONS = 3000;
+    /** The system property {@code gtog.maxIterations} lowers it for calibration runs. */
+    private static final int FULL_MAX_ITERATIONS = Integer.getInteger("gtog.maxIterations", 3000);
+
     private static final Path SOLVED_FOLDER = DATA.resolve("cache").resolve("solved");
     private static final int MAX_ITERATIONS = 3000;
     private static final int CHECK_EVERY = 50;
@@ -62,6 +65,9 @@ public final class Main {
             case "full" -> full(args.length > 1 ? List.of(args[1]) : OPENING_FORMATS);
             case "report" -> report(args.length > 1 ? List.of(args[1]) : OPENING_FORMATS);
             case "spot" -> spot(args[1], args.length > 2 ? args[2] : "");
+            case "dump" -> dump(args[1], Path.of(args[2]));
+            case "values" -> values(args[1], args[2]);
+            case "breakdown" -> breakdown(args[1], args[2], Integer.parseInt(args[3]), args[4]);
             case "export" ->
                 export(
                         args.length > 1 ? Integer.parseInt(args[1]) : 7,
@@ -102,8 +108,9 @@ public final class Main {
     }
 
     /**
-     * The realization model of a format's stored solve: version 3 for cash (calibrated on cash 6-max 100 BB), version 5
-     * for the tournaments (calibrated on tournament 6-max 100 BB; version 4's knee made cash fold too much).
+     * The realization model of a format's solves: version 6 for cash (fitted on the call values of a full postflop
+     * solver at cash 6-max 100 BB; the stored cash spots up to V3_40 used version 3), version 5 for the tournaments
+     * (calibrated on tournament 6-max 100 BB; version 4's knee made cash fold too much).
      */
     /**
      * The exploration of a format's solves ({@link Solver}): 0 for every stored solve (with it the tournament solves
@@ -118,8 +125,23 @@ public final class Main {
     }
 
     /**
-     * How a format's saved solve was made, checked by {@code export}: the realization model, plus the cold-call rule
-     * and the exploration when they are not cash's (so cash keeps the description of its stored solve).
+     * The off-path floor of a format's solves ({@link Solver}): 0.1 % for cash, where it gave the in-position 3-bets
+     * back (1 % made the solve stall at about 11 BB/100); 0 for the tournaments until they are solved again with it. The system property {@code gtog.offPath} sets
+     * it for calibration runs.
+     */
+    static double offPathFloorOf(Format format) {
+        String override = System.getProperty("gtog.offPath");
+        if (override != null) {
+            return Double.parseDouble(override);
+        }
+        return format.tournament() ? 0 : CASH_OFF_PATH_FLOOR;
+    }
+
+    private static final double CASH_OFF_PATH_FLOOR = 0.001;
+
+    /**
+     * How a format's saved solve was made, checked by {@code export}: the realization model, plus the cold-call rule,
+     * the exploration and the off-path floor when they are used.
      */
     static String solveDescription(Format format) {
         String description = realizationOf(format).toString();
@@ -129,22 +151,37 @@ public final class Main {
         if (explorationOf(format) > 0) {
             description += ", exploration " + explorationOf(format);
         }
+        if (offPathFloorOf(format) > 0) {
+            description += ", off-path floor " + offPathFloorOf(format);
+        }
+        if (Rake.of(format) != Rake.NONE) {
+            description += ", " + Rake.of(format);
+        }
+        if (!StandardMenu.of(format).earlyAllIns()) {
+            description += ", no all-in before the 4-bet";
+        }
         return description;
     }
 
     static Realization realizationOf(Format format) {
-        return format.tournament() ? Realization.v5() : Realization.v3();
+        if (format.tournament()) {
+            return Realization.v5();
+        }
+        // gtog.realization=6 re-values a version 6 solve (V3_49) for comparisons.
+        return Integer.getInteger("gtog.realization", 7) == 6 ? Realization.v6() : Realization.v7();
     }
 
-    /** One set of terminal values per realization model, built when first needed. */
-    private static final java.util.Map<Realization, TerminalValues> VALUES = new java.util.HashMap<>();
+    /** One set of terminal values per realization model and rake, built when first needed. */
+    private static final java.util.Map<String, TerminalValues> VALUES = new java.util.HashMap<>();
 
     private static TerminalValues valuesOf(Format format) throws Exception {
         Realization realization = realizationOf(format);
-        TerminalValues values = VALUES.get(realization);
+        Rake rake = Rake.of(format);
+        String key = realization + " " + rake;
+        TerminalValues values = VALUES.get(key);
         if (values == null) {
-            values = terminalValues(realization);
-            VALUES.put(realization, values);
+            values = terminalValues(realization, rake);
+            VALUES.put(key, values);
         }
         return values;
     }
@@ -166,7 +203,7 @@ public final class Main {
                     SizeProfile.of(format).name(),
                     tree.decisions().size(),
                     tree.terminals().size());
-            Solver solver = new Solver(tree, values, explorationOf(format));
+            Solver solver = new Solver(tree, values, explorationOf(format), offPathFloorOf(format));
             Exploitability result = solver.solve(
                     FULL_TARGET_BB_PER_100,
                     FULL_MAX_ITERATIONS,
@@ -188,6 +225,7 @@ public final class Main {
             StrategyFile.save(tree, new StrategyFile.Solve(result.iterations(), solveDescription(format)), file);
             System.out.println("  saved " + file);
             Validation.of(tree).forEach(line -> System.out.println("  " + line));
+            Validation.checks(tree).forEach(line -> System.out.println("  " + line));
             for (MigrationWriter.Spot spot : MigrationWriter.spots(tree, 0.02)) {
                 System.out.printf(
                         Locale.ROOT,
@@ -213,6 +251,88 @@ public final class Main {
             StrategyFile.load(tree, file);
             System.out.println(code + ":");
             Validation.of(tree).forEach(line -> System.out.println("  " + line));
+            Validation.checks(tree).forEach(line -> System.out.println("  " + line));
+        }
+    }
+
+    /**
+     * Writes the saved strategy of every spot of a format to {@code file}, one spot per line, for comparing a solve
+     * with reference solutions: path, position, the actions (as in paths) and, hand by hand in hand ID order, the
+     * frequency of each action, all separated by tabs.
+     */
+    private static void dump(String code, Path file) throws Exception {
+        Format format = Format.byCode(code);
+        GameTree tree = GameTree.build(format.start(), StandardMenu.of(format));
+        StrategyFile.load(tree, SOLVED_FOLDER.resolve(code + ".bin"));
+        try (java.io.BufferedWriter out = java.nio.file.Files.newBufferedWriter(file)) {
+            for (GameTree.Decision decision : tree.decisions()) {
+                StringBuilder line = new StringBuilder(decision.path())
+                        .append('\t')
+                        .append(tree.position(decision.seat()))
+                        .append('\t')
+                        .append(String.join(
+                                " ",
+                                decision.actions().stream().map(Action::letter).toList()));
+                for (double frequency : decision.averageStrategy()) {
+                    line.append('\t').append(String.format(Locale.ROOT, "%.4f", frequency));
+                }
+                out.write(line.append('\n').toString());
+            }
+        }
+        System.out.printf(
+                "%s: %,d spots written to %s%n", code, tree.decisions().size(), file);
+    }
+
+    /**
+     * Prints, for the spot at {@code path} (the full path, folds included), each hand's strategy and the value of each
+     * action relative to folding, in BB per time the hand is there, under the saved average strategies. For comparing
+     * with reference solutions hand by hand. The spot's player must have put chips in (the value of folding gives how
+     * often the others get there).
+     */
+    /** Prints where one hand's value of one action at a spot comes from, terminal by terminal. */
+    private static void breakdown(String code, String path, int action, String handName) throws Exception {
+        Format format = Format.byCode(code);
+        GameTree tree = GameTree.build(format.start(), StandardMenu.of(format));
+        StrategyFile.load(tree, SOLVED_FOLDER.resolve(code + ".bin"));
+        GameTree.Decision decision = tree.decisions().stream()
+                .filter(candidate -> candidate.path().equals(path))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("No spot at '" + path + "'"));
+        int hand = com.gtog.solver.card.HandClass.all().stream()
+                .filter(candidate -> candidate.name().equals(handName))
+                .findFirst()
+                .orElseThrow()
+                .index();
+        List<String> lines = new Solver(tree, valuesOf(format)).breakdown(decision, action, hand);
+        System.out.println("   reach    value  terminal");
+        lines.forEach(System.out::println);
+    }
+
+    private static void values(String code, String path) throws Exception {
+        Format format = Format.byCode(code);
+        GameTree tree = GameTree.build(format.start(), StandardMenu.of(format));
+        StrategyFile.load(tree, SOLVED_FOLDER.resolve(code + ".bin"));
+        GameTree.Decision decision = tree.decisions().stream()
+                .filter(candidate -> candidate.path().equals(path))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("No spot at '" + path + "'"));
+        double[][] values = new Solver(tree, valuesOf(format)).actionValues(decision);
+        List<Action> actions = decision.actions();
+        double[] average = decision.averageStrategy();
+        System.out.println("hand\t"
+                + String.join("\t", actions.stream().map(Action::letter).toList()) + "\t"
+                + String.join(
+                        "\t",
+                        actions.stream().map(action -> "ev " + action.letter()).toList()));
+        for (com.gtog.solver.card.HandClass hand : com.gtog.solver.card.HandClass.all()) {
+            StringBuilder line = new StringBuilder(hand.name());
+            for (int action = 0; action < actions.size(); action++) {
+                line.append(String.format(Locale.ROOT, "\t%.4f", average[hand.index() * actions.size() + action]));
+            }
+            for (int action = 0; action < actions.size(); action++) {
+                line.append(String.format(Locale.ROOT, "\t%.4f", values[action][hand.index()]));
+            }
+            System.out.println(line);
         }
     }
 
@@ -281,8 +401,12 @@ public final class Main {
             List<String> summary = new ArrayList<>();
             summary.add("Solved on " + LocalDate.now() + ": full tree (opens, SB limp and BB isolation, 3-bets by"
                     + " position, squeezes, 4-bets, 5-bet all-ins; pots of up to 3 players, three-way only up to the"
-                    + " 3-bet; cold calls of an open: " + ColdCalls.of(format).description() + "), "
-                    + (format.tournament() ? "1 BB big-blind ante, chip EV." : "no rake."));
+                    + " 3-bet; cold calls of an open: " + ColdCalls.of(format).description()
+                    + (StandardMenu.of(format).earlyAllIns() ? "" : "; no all-in before the 4-bet") + "), "
+                    + (format.tournament()
+                            ? "1 BB big-blind ante, chip EV."
+                            : Rake.of(format) + " of pots that see a flop, off-path floor " + offPathFloorOf(format)
+                                    + "."));
             summary.add(String.format(
                     Locale.ROOT,
                     "DCFR, %d iterations, NashConv %.4f BB/100 (sum of every player's best-response gain).",
@@ -305,6 +429,12 @@ public final class Main {
                                     realization.lowSharpness()),
                     realization.inPosition(),
                     realization.outOfPosition()));
+            if (realization.version() >= 6) {
+                summary.add("Heads-up flops: share of the pot fitted to reference solutions (by equity, position, hand"
+                        + " shape, each hand and the stack-to-pot ratio"
+                        + (realization.version() >= 7 ? ", and the preflop aggressor's initiative" : "")
+                        + "); the model above is kept for three-way pots.");
+            }
             long reached =
                     spots.stream().filter(spot -> spot.reach() >= MIN_REACH).count();
             summary.add(
@@ -471,6 +601,10 @@ public final class Main {
     }
 
     private static TerminalValues terminalValues(Realization realization) throws Exception {
+        return terminalValues(realization, Rake.NONE);
+    }
+
+    private static TerminalValues terminalValues(Realization realization, Rake rake) throws Exception {
         EquityTable table = EquityTable.load(EQUITY_FILE);
         int total = ThreeWayEquity.tripleCount();
         int step = Math.max(1, total / 10);
@@ -480,7 +614,7 @@ public final class Main {
                 System.out.printf("  three-way equity: %,d / %,d (%d s)%n", done, total, seconds(start));
             }
         });
-        return new TerminalValues(table, realization, threeWay);
+        return new TerminalValues(table, realization, threeWay, rake);
     }
 
     private static long seconds(Instant start) {
@@ -505,6 +639,7 @@ public final class Main {
                                        in ../backend/src/main/resources/db/seed; with "all", every spot of the tree
                                        instead of those reached at least 0.1 % of the time
                   spot <format> <path> print the saved strategy of the spots at a path (folds left out), reached or not
+                  dump <format> <file> write every spot's saved strategy to a file (tab-separated), for comparisons
                 """);
     }
 }

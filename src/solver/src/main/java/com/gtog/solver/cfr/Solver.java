@@ -5,6 +5,7 @@ import com.gtog.solver.game.GameTree;
 import com.gtog.solver.game.GameTree.Decision;
 import com.gtog.solver.game.GameTree.Node;
 import com.gtog.solver.game.GameTree.Terminal;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
@@ -26,6 +27,13 @@ import java.util.stream.IntStream;
  * tournament solves the players behind an HJ 3-bet nobody makes jam 100 BB with a third to a half of their hands, so
  * the HJ never 3-bets). Tried on mtt-6max-100bb, it made the solve cycle (NashConv down to about 2.6 BB/100, then up
  * to 22) instead of converging, so it is off. The measured NashConv always uses the real average strategies.
+ *
+ * <p>{@code offPathFloor} (φ, 0 = off): when an opponent takes an action with less than φ of the hands that reach its
+ * spot, the subtree behind it is also trained against an imagined range: the hands that would take the action first
+ * ({@link #belief}), holding φ of the reach. That pass only updates the regrets below; its values are thrown away, so
+ * the values every spot above learns from stay exact and the real play is unchanged. The players behind a 3-bet nobody
+ * makes then answer a plausible 3-bet range instead of keeping their first iterations' play, so the 3-bet is judged
+ * against sensible answers.
  */
 public final class Solver {
 
@@ -40,20 +48,36 @@ public final class Solver {
     private final TerminalValues values;
     private final double[][] current;
     private final double exploration;
+    private final double offPathFloor;
+    /** The regrets at the start of the iteration, read by {@link #belief} while the players train in parallel. */
+    private final double[][] startRegrets;
     /** The exploration of the iteration being run: {@link #exploration} or 0. */
     private double activeExploration;
 
     private int iterations;
+    /** The strategy sum of a hand that reaches a spot every iteration (the discounted sum of the iterations). */
+    private double fullReachSum;
+    /**
+     * A hand whose own reach of a spot averages below this over the solve keeps its current strategy there instead of
+     * its average ({@link Decision#averageStrategy}).
+     */
+    private static final double STALE_REACH = 1e-3;
 
     public Solver(GameTree tree, TerminalValues values) {
         this(tree, values, 0);
     }
 
     public Solver(GameTree tree, TerminalValues values, double exploration) {
+        this(tree, values, exploration, 0);
+    }
+
+    public Solver(GameTree tree, TerminalValues values, double exploration, double offPathFloor) {
         this.tree = tree;
         this.values = values;
         this.current = new double[tree.decisions().size()][];
         this.exploration = exploration;
+        this.offPathFloor = offPathFloor;
+        this.startRegrets = new double[tree.decisions().size()][];
     }
 
     public int iterations() {
@@ -87,11 +111,17 @@ public final class Solver {
     public void iterate() {
         for (Decision decision : tree.decisions()) {
             current[decision.id()] = regretMatching(decision);
+            if (offPathFloor > 0) {
+                startRegrets[decision.id()] = decision.regrets().clone();
+            }
         }
         int t = ++iterations;
         activeExploration = t % EXPLORE_EVERY == 0 ? exploration : 0;
         double strategyWeight = Math.pow(t / (t + 1.0), GAMMA);
-        IntStream.range(0, tree.players()).parallel().forEach(player -> train(tree.root(), player, initialReach()));
+        fullReachSum = (fullReachSum + 1) * strategyWeight;
+        IntStream.range(0, tree.players())
+                .parallel()
+                .forEach(player -> train(tree.root(), player, initialReach(), false));
         double positive = Math.pow(t, ALPHA) / (Math.pow(t, ALPHA) + 1);
         double negative = Math.pow(t, BETA) / (Math.pow(t, BETA) + 1);
         for (Decision decision : tree.decisions()) {
@@ -103,6 +133,7 @@ public final class Solver {
             for (int index = 0; index < sums.length; index++) {
                 sums[index] *= strategyWeight;
             }
+            decision.staleBelow(STALE_REACH * fullReachSum);
         }
     }
 
@@ -132,8 +163,11 @@ public final class Solver {
         return reach;
     }
 
-    /** Counterfactual values of {@code player}'s hands at {@code node}, updating its regrets and strategy sums. */
-    private double[] train(Node node, int player, double[][] reach) {
+    /**
+     * Counterfactual values of {@code player}'s hands at {@code node}, updating its regrets and, unless {@code
+     * imagined} (a pass against an imagined range, see {@code offPathFloor}), its strategy sums.
+     */
+    private double[] train(Node node, int player, double[][] reach, boolean imagined) {
         if (node instanceof Terminal terminal) {
             return values.values(terminal, player, reach);
         }
@@ -146,14 +180,21 @@ public final class Solver {
             for (int action = 0; action < actions; action++) {
                 double[][] next =
                         withReach(reach, seat, strategy, action, actions, activeExploration, decision.regrets());
+                if (offPathFloor > 0 && trainOffPath(decision, action, player, reach, next, imagined) && imagined) {
+                    // Inside an imagined pass the values are thrown away: one pass, with the real and the missing
+                    // share together, is enough.
+                    continue;
+                }
                 if (next == null) {
                     // No value flows through, but the player's average strategy is weighted by its own reach only:
                     // its spots below still count this iteration, or their averages lean towards the iterations
                     // where the opponent took the action (and a best response exploits that).
-                    accumulate(decision.child(action), player, reach[player]);
+                    if (!imagined) {
+                        accumulate(decision.child(action), player, reach[player]);
+                    }
                     continue;
                 }
-                double[] child = train(decision.child(action), player, next);
+                double[] child = train(decision.child(action), player, next, imagined);
                 for (int h = 0; h < N; h++) result[h] += child[h];
             }
             return result;
@@ -164,7 +205,7 @@ public final class Solver {
         for (int action = 0; action < actions; action++) {
             double[][] next = reach.clone();
             next[seat] = ownReach(reach[seat], strategy, action, actions);
-            childValues[action] = train(decision.child(action), player, next);
+            childValues[action] = train(decision.child(action), player, next, imagined);
         }
         double[] regret = decision.regrets();
         double[] sums = decision.strategySums();
@@ -177,10 +218,50 @@ public final class Solver {
             result[h] = value;
             for (int action = 0; action < actions; action++) {
                 regret[h * actions + action] += childValues[action][h] - value;
-                sums[h * actions + action] += own[h] * strategy[h * actions + action];
+                if (!imagined) {
+                    sums[h * actions + action] += own[h] * strategy[h * actions + action];
+                }
             }
         }
         return result;
+    }
+
+    /**
+     * When the opponent at {@code decision} takes {@code action} with less than {@link #offPathFloor} of the hands that
+     * reach it, trains {@code player}'s spots behind it against the missing share, held by the hands that would take
+     * the action first. The values are thrown away. Inside an imagined pass the real share is trained with it. Returns
+     * whether it trained.
+     */
+    private boolean trainOffPath(
+            Decision decision, int action, int player, double[][] reach, double[][] next, boolean imagined) {
+        int seat = decision.seat();
+        double[] prior = values.prior();
+        double before = TerminalValues.dot(prior, reach[seat]);
+        double taken = next == null ? 0 : TerminalValues.dot(prior, next[seat]);
+        double missing = offPathFloor * before - taken;
+        if (before == 0 || missing <= 0) {
+            return false;
+        }
+        double[] belief =
+                belief(startRegrets[decision.id()], action, decision.actions().size());
+        double[] range = new double[N];
+        for (int h = 0; h < N; h++) {
+            range[h] = reach[seat][h] * belief[h];
+        }
+        double mass = TerminalValues.dot(prior, range);
+        if (mass == 0) {
+            return false;
+        }
+        for (int h = 0; h < N; h++) {
+            range[h] *= missing / mass;
+            if (imagined && next != null) {
+                range[h] += next[seat][h];
+            }
+        }
+        double[][] imaginedReach = reach.clone();
+        imaginedReach[seat] = range;
+        train(decision.child(action), player, imaginedReach, true);
+        return true;
     }
 
     /** Adds {@code player}'s current strategy, weighted by its own reach, to the strategy sums of its spots below. */
@@ -203,6 +284,151 @@ public final class Solver {
         for (int action = 0; action < actions; action++) {
             accumulate(decision.child(action), player, ownReach(own, strategy, action, actions));
         }
+    }
+
+    /**
+     * Each hand's value of every action at {@code target} relative to folding (the first action), in BB per time the
+     * hand is there: [action][hand], under the average strategies. The counterfactual values are divided by how often
+     * the others get there, taken from the value of folding (what the player has put in, lost), so the player must
+     * have put chips in; card removal is left out of that division.
+     */
+    public double[][] actionValues(Decision target) {
+        double[][] average = new double[tree.decisions().size()][];
+        for (Decision decision : tree.decisions()) {
+            average[decision.id()] = decision.averageStrategy();
+        }
+        double[][][] captured = new double[2][][];
+        capture(tree.root(), target.seat(), initialReach(), average, target, captured);
+        double[][] children = captured[0];
+        if (children == null) {
+            throw new IllegalStateException("The spot is never reached: " + target.path());
+        }
+        // The weight of the opponents' hands at the spot, as a fold weighs them (without card removal): the values
+        // are divided by it to be in BB per time the spot is played.
+        double others = 1;
+        for (int seat = 0; seat < captured[1].length; seat++) {
+            if (seat != target.seat()) {
+                others *= TerminalValues.dot(values.prior(), captured[1][seat]);
+            }
+        }
+        double[][] result = new double[children.length][N];
+        for (int h = 0; h < N; h++) {
+            for (int action = 0; action < children.length; action++) {
+                result[action][h] = others > 0 ? (children[action][h] - children[0][h]) / others : 0;
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Where one hand's value of one action at {@code target} comes from: each terminal below the action, how often it
+     * is reached (opponents' cards weighed without card removal) and what it adds to the action's value, in BB per time
+     * the spot is played. Sorted by the size of what it adds.
+     */
+    public List<String> breakdown(Decision target, int action, int hand) {
+        double[][] average = new double[tree.decisions().size()][];
+        for (Decision decision : tree.decisions()) {
+            average[decision.id()] = decision.averageStrategy();
+        }
+        double[][][] captured = new double[2][][];
+        capture(tree.root(), target.seat(), initialReach(), average, target, captured);
+        if (captured[1] == null) {
+            throw new IllegalStateException("The spot is never reached: " + target.path());
+        }
+        double others = 1;
+        for (int seat = 0; seat < captured[1].length; seat++) {
+            if (seat != target.seat()) {
+                others *= TerminalValues.dot(values.prior(), captured[1][seat]);
+            }
+        }
+        List<double[]> rows = new ArrayList<>();
+        List<String> paths = new ArrayList<>();
+        walk(target.child(action), target.seat(), hand, 1, captured[1], average, others, rows, paths);
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < rows.size(); i++) order.add(i);
+        order.sort((a, b) -> Double.compare(Math.abs(rows.get(b)[1]), Math.abs(rows.get(a)[1])));
+        List<String> lines = new ArrayList<>();
+        for (int i : order) {
+            lines.add(String.format(
+                    java.util.Locale.ROOT, "%8.4f %+8.4f  %s", rows.get(i)[0], rows.get(i)[1], paths.get(i)));
+        }
+        return lines;
+    }
+
+    private void walk(
+            Node node,
+            int player,
+            int hand,
+            double own,
+            double[][] reach,
+            double[][] average,
+            double others,
+            List<double[]> rows,
+            List<String> paths) {
+        if (own <= 0) return;
+        if (node instanceof Terminal terminal) {
+            double weight = own;
+            for (int seat = 0; seat < reach.length; seat++) {
+                if (seat != player) weight *= TerminalValues.dot(values.prior(), reach[seat]);
+            }
+            rows.add(new double[] {weight / others, own * values.values(terminal, player, reach)[hand] / others});
+            paths.add(terminal.toString());
+            return;
+        }
+        Decision decision = (Decision) node;
+        double[] strategy = average[decision.id()];
+        int actions = decision.actions().size();
+        for (int action = 0; action < actions; action++) {
+            if (decision.seat() == player) {
+                walk(
+                        decision.child(action),
+                        player,
+                        hand,
+                        own * strategy[hand * actions + action],
+                        reach,
+                        average,
+                        others,
+                        rows,
+                        paths);
+            } else {
+                double[][] next = withReach(reach, decision.seat(), strategy, action, actions, 0, null);
+                if (next != null) walk(decision.child(action), player, hand, own, next, average, others, rows, paths);
+            }
+        }
+    }
+
+    /** {@link #evaluate} without best response, keeping the children's values at {@code target}. */
+    private double[] capture(
+            Node node, int player, double[][] reach, double[][] average, Decision target, double[][][] captured) {
+        if (node instanceof Terminal terminal) {
+            return values.values(terminal, player, reach);
+        }
+        Decision decision = (Decision) node;
+        double[] strategy = average[decision.id()];
+        int actions = decision.actions().size();
+        int seat = decision.seat();
+        double[] result = new double[N];
+        if (seat != player) {
+            for (int action = 0; action < actions; action++) {
+                double[][] next = withReach(reach, seat, strategy, action, actions, 0, null);
+                if (next == null) continue;
+                double[] child = capture(decision.child(action), player, next, average, target, captured);
+                for (int h = 0; h < N; h++) result[h] += child[h];
+            }
+            return result;
+        }
+        double[][] children = new double[actions][];
+        for (int action = 0; action < actions; action++) {
+            children[action] = capture(decision.child(action), player, reach, average, target, captured);
+            for (int h = 0; h < N; h++) {
+                result[h] += strategy[h * actions + action] * children[action][h];
+            }
+        }
+        if (decision == target) {
+            captured[0] = children;
+            captured[1] = reach;
+        }
+        return result;
     }
 
     /** Values under the average strategies; with {@code bestResponse}, {@code player} picks its best action instead. */

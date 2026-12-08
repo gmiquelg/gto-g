@@ -5,6 +5,7 @@ import com.gtog.solver.equity.EquityTable;
 import com.gtog.solver.equity.ThreeWayEquity;
 import com.gtog.solver.game.GameTree.Pot;
 import com.gtog.solver.game.GameTree.Terminal;
+import com.gtog.solver.game.Rake;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -16,6 +17,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>Card removal: an active opponent holds class {@code v} with a probability proportional to the combos of {@code
  * v} that share no card with the hero's hand (two opponents: combo triples). Folded players, the hero included when
  * it folded, count by how often they fold, without card removal. A side pot between two of three players uses their heads-up equity.
+ *
+ * <p>The {@link Rake} comes out of every pot that reaches the flop (flops and all-in showdowns); a pot won before the
+ * flop is not raked.
  */
 public final class TerminalValues {
 
@@ -34,6 +38,7 @@ public final class TerminalValues {
     private final double[] equity = new double[N * N];
 
     private final Realization realization;
+    private final Rake rake;
     /**
      * Per stack-to-pot ratio (rounded, {@link Realization#roundedStackToPot}), {@link #chance} times the hero's share
      * of a heads-up pot at the flop: [0] with the hero out of position, [1] in position. One table per terminal took
@@ -48,7 +53,12 @@ public final class TerminalValues {
     private float[] equity3;
 
     public TerminalValues(EquityTable table, Realization realization, ThreeWayEquity threeWay) {
+        this(table, realization, threeWay, Rake.NONE);
+    }
+
+    public TerminalValues(EquityTable table, Realization realization, ThreeWayEquity threeWay, Rake rake) {
         this.realization = realization;
+        this.rake = rake;
         for (HandClass hand : HandClass.all()) {
             prior[hand.index()] = hand.comboCount() / (double) HandClass.TOTAL_COMBOS;
         }
@@ -128,19 +138,25 @@ public final class TerminalValues {
                 double[] opponent = reach[opponents[0]];
                 boolean inPosition = terminal.inPositionSeat() == hero;
                 double[][] shares = flopShares.computeIfAbsent(
-                        Realization.roundedStackToPot(terminal.stackToPot()), this::flopShares);
+                        Realization.roundedHeadsUpStackToPot(terminal.stackToPot()), this::flopShares);
                 double[] share = times(shares[inPosition ? 1 : 0], opponent);
                 double[] reachable = times(chance, opponent);
-                double pot = terminal.pot();
+                double pot = rake.kept(terminal.pot());
+                // The preflop aggressor's initiative: the same share of the pot in every matchup, from the caller.
+                int aggressor = terminal.aggressor();
+                double initiative = aggressor == hero
+                        ? realization.initiative(terminal.stackToPot())
+                        : aggressor == opponents[0] ? -realization.initiative(terminal.stackToPot()) : 0;
                 for (int h = 0; h < N; h++) {
-                    values[h] = folded * (pot * share[h] - putIn * reachable[h]);
+                    values[h] = folded * (pot * (share[h] + initiative * reachable[h]) - putIn * reachable[h]);
                 }
             }
             case SHOWDOWN -> {
+                double kept = keptShare(terminal);
                 if (opponents.length == 1) {
-                    headsUp(terminal, hero, opponents[0], reach[opponents[0]], putIn, folded, values);
+                    headsUp(terminal, hero, opponents[0], reach[opponents[0]], putIn, folded, kept, values);
                 } else if (opponents.length == 2) {
-                    threeWay(terminal, hero, opponents, reach, putIn, folded, values);
+                    threeWay(terminal, hero, opponents, reach, putIn, folded, kept, values);
                 } else {
                     throw new IllegalStateException("Showdowns with more than three players are not supported");
                 }
@@ -149,14 +165,30 @@ public final class TerminalValues {
         return values;
     }
 
+    /** The share of the contested pots that the winners keep after the rake (refunds are not raked). */
+    private double keptShare(Terminal terminal) {
+        double contested = 0;
+        for (Pot pot : terminal.pots()) {
+            if (pot.seats().length > 1) contested += pot.amount();
+        }
+        return contested == 0 ? 1 : rake.kept(contested) / contested;
+    }
+
     private void headsUp(
-            Terminal terminal, int hero, int opponent, double[] reach, double putIn, double folded, double[] out) {
+            Terminal terminal,
+            int hero,
+            int opponent,
+            double[] reach,
+            double putIn,
+            double folded,
+            double kept,
+            double[] out) {
         double contested = 0;
         double own = 0;
         for (Pot pot : terminal.pots()) {
             if (!contains(pot.seats(), hero)) continue;
             if (pot.seats().length == 1) own += pot.amount();
-            else contested += pot.amount();
+            else contested += pot.amount() * kept;
         }
         double[] won = times(chanceEquity, reach);
         double[] reachable = times(chance, reach);
@@ -166,7 +198,14 @@ public final class TerminalValues {
     }
 
     private void threeWay(
-            Terminal terminal, int hero, int[] opponents, double[][] reach, double putIn, double folded, double[] out) {
+            Terminal terminal,
+            int hero,
+            int[] opponents,
+            double[][] reach,
+            double putIn,
+            double folded,
+            double kept,
+            double[] out) {
         if (chance3 == null) {
             throw new IllegalStateException("Three-way showdowns need the three-way equity table");
         }
@@ -179,10 +218,10 @@ public final class TerminalValues {
         for (Pot pot : terminal.pots()) {
             int[] seats = pot.seats();
             if (!contains(seats, hero)) continue;
-            if (seats.length == 3) main += pot.amount();
+            if (seats.length == 3) main += pot.amount() * kept;
             else if (seats.length == 1) own += pot.amount();
-            else if (contains(seats, first)) sideFirst += pot.amount();
-            else sideSecond += pot.amount();
+            else if (contains(seats, first)) sideFirst += pot.amount() * kept;
+            else sideSecond += pot.amount() * kept;
         }
         double[] r1 = reach[first];
         double[] r2 = reach[second];
@@ -230,7 +269,7 @@ public final class TerminalValues {
         double[] r2 = reach[second];
         int[] nonZero1 = nonZero(r1);
         int[] nonZero2 = nonZero(r2);
-        double pot = terminal.pot();
+        double pot = rake.kept(terminal.pot());
         for (int h = 0; h < N; h++) {
             double total = 0;
             double won = 0;
